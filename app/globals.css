@@ -135,3 +135,5 @@ td small{display:block;color:#777}
   .feature-row,.footer,.role-grid{grid-template-columns:1fr}
   .stage{min-height:72vh}
 }
+
+.footer>div{min-width:0}.footer p{overflow-wrap:anywhere;word-break:keep-all;white-space:normal}.arkaon-assist{margin:24px 0;padding:18px;border:1px solid #d8d5ce;background:#fff;min-width:0}.arkaon-assist h2{font-size:20px}.arkaon-assist button{background:#171717;color:#fff;padding:12px;border:0;cursor:pointer}.arkaon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.arkaon-grid article{min-width:0;overflow-wrap:anywhere}.arkaon-grid img{width:100%;aspect-ratio:3/4;object-fit:contain}.arkaon-grid h3{font-size:13px}.arkaon-grid a{text-decoration:underline}.buybox{min-width:0}
