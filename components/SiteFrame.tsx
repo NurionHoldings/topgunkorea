@@ -44,7 +44,6 @@ export default function SiteFrame({ categories, children }: { categories: Catalo
         <div>
           <p className="foot-label">안내</p>
           <p>디자인 검토용 · 주문 및 결제 미제공</p>
-          <p><Link href="/admin/">운영 구조 미리보기</Link></p>
         </div>
       </footer>
     </>

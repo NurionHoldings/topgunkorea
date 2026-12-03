@@ -6,12 +6,15 @@ import SiteFrame from "../../../components/SiteFrame";
 import { getCatalog, getProduct } from "../../../lib/catalog";
 import type { CatalogProduct } from "../../../lib/types";
 
-function recommendationPool(products: CatalogProduct[]) {
+function recommendationSource(products: CatalogProduct[]) {
   try {
-    const parsed = JSON.parse(readFileSync("public/arkaon-index.json", "utf8"));
-    return (Array.isArray(parsed) ? parsed : parsed.products) as CatalogProduct[];
+    const parsed = JSON.parse(readFileSync("public/arkaon-public.json", "utf8"));
+    return {
+      products: (Array.isArray(parsed) ? parsed : parsed.products) as CatalogProduct[],
+      scores: parsed.scores || null,
+    };
   } catch {
-    return products;
+    return { products, scores: null };
   }
 }
 
@@ -30,11 +33,12 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   const catalog = getCatalog();
   const product = getProduct(handle);
   if (!product) notFound();
+  const recommendations = recommendationSource(catalog.products);
   return (
     <SiteFrame categories={catalog.categories}>
       <section className="content">
         <p className="small">환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")} ({catalog.rate.source}{catalog.rate.publisher ? ` · ${catalog.rate.publisher}` : ""}). IMF 대표환율은 적용하지 않았습니다.</p>
-        <ProductView product={product} rate={catalog.rate.usdKrw} recommendations={alternatives(product, recommendationPool(catalog.products), defaultSelection(product))} />
+        <ProductView product={product} rate={catalog.rate.usdKrw} recommendations={alternatives(product, recommendations.products, defaultSelection(product), recommendations.scores)} />
       </section>
     </SiteFrame>
   );

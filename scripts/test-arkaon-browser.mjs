@@ -54,6 +54,16 @@ try{
  await orderPage.close();
  const admin=await browser.newPage({viewport:{width:390,height:844}});
  await admin.goto(`http://127.0.0.1:${port}/admin/`);
+ if(process.env.BROWSER_MODE!=="admin"){
+  const locked=await admin.locator("main").innerText();
+  assert.match(locked,/관리자 화면은 공개 홈페이지에 없습니다/);
+  assert.equal(locked.includes("검토 필요"),false);
+  assert.equal(locked.includes("가상 예시"),false);
+  assert.equal(locked.includes("189000"),false);
+  assert.equal(locked.includes("189,000"),false);
+  assert.equal(await admin.locator("input").count(),0);
+  await admin.close();
+ }else{
  await admin.getByRole("button",{name:"라이선스"}).click();
  assert.match(await admin.locator(".facts").innerText(),/활성화하지 않습니다/);
  await admin.getByRole("button",{name:"생산",exact:true}).click();
@@ -78,8 +88,8 @@ try{
  assert.ok(await studio.locator('input[type="file"]').count()>=7);
  await admin.getByRole("button",{name:"사업 운영"}).click();
  const business=admin.locator(".facts.wide");
- assert.match(await business.innerText(),/검토 필요/);
- assert.match(await business.innerText(),/서버 세션이 없으면 검토 진행률을 불러오지 않습니다/);
+ assert.match(await business.innerText(),/서버 세션이 없으면 검토 자료를 불러오지 않습니다/);
+ assert.equal((await business.innerText()).includes("189000"),false);
  assert.match(await business.innerText(),/이어서 검토/);
  assert.match(await business.innerText(),/정확도는 표시하지 않습니다/);
  assert.match(await business.innerText(),/계산 결과 미확인/);
@@ -104,4 +114,5 @@ try{
  await admin.getByRole("button",{name:"아르카온"}).click();
  assert.match(await admin.locator(".facts").innerText(),/연결되어 있지 않습니다/);
  await admin.close();
+ }
 }finally{await browser?.close();server.kill()}

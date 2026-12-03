@@ -24,12 +24,12 @@ export default function ArkaonAlternatives({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/arkaon-index.json", { signal: controller.signal })
+    fetch("/arkaon-public.json", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("index");
         return response.json();
       })
-      .then((index) => setShown(alternatives(product, Array.isArray(index) ? index : index.products, selection)))
+      .then((index) => setShown(alternatives(product, Array.isArray(index) ? index : index.products, selection, index.scores || null)))
       .catch((error: { name?: string }) => {
         if (error?.name === "AbortError") return;
         setShown(items);

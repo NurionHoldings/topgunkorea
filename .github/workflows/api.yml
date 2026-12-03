@@ -1,7 +1,7 @@
 name: Platform API
 on:
   push:
-    branches: [feat/korea-commerce-foundation]
+    branches: [feat/korea-commerce-foundation, feat/public-security-private-ops]
   pull_request:
 permissions:
   contents: read
