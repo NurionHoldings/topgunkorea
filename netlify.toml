@@ -1,0 +1,10 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+[build]
+command = "npm run build"
+publish = "out"
+[build.environment]
+NODE_VERSION = "22"
+[[headers]]
+for = "/*"
+[headers.values]
+X-Robots-Tag = "noindex, nofollow"

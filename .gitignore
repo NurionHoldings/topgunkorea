@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+archive/
+public/catalog/usa/
+next-env.d.ts
+*.log
+__pycache__/
+.pytest_cache/
+backend/.env
+backend/.pgdata/
+backend/backups/
+backend/storage/
+public/arkaon-index.json
+browser-evidence/

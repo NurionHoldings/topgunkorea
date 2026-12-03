@@ -1,0 +1,10 @@
+{
+  "imageFamily": "bomber",
+  "conflict": true,
+  "autoMatch": false,
+  "autoLayout": false,
+  "proposals": [],
+  "reason": "입력된 상품 유형과 이미지 분석 결과가 일치하지 않습니다. 상품정보를 확인해 주세요.",
+  "accuracy": null,
+  "sameProduct": false
+}

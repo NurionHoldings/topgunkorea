@@ -1,0 +1,41 @@
+{
+  "sameImage": [
+    {
+      "requests": 1,
+      "executed": 1,
+      "seconds": 0.209,
+      "errors": [],
+      "ramPeakBytes": 1343827968,
+      "gpuPeakBytes": 1580478976,
+      "gpuSmi": "1761 MiB, 8192 MiB"
+    },
+    {
+      "requests": 5,
+      "executed": 1,
+      "seconds": 0.105,
+      "errors": [],
+      "ramPeakBytes": 1343827968,
+      "gpuPeakBytes": 1580478976,
+      "gpuSmi": "1761 MiB, 8192 MiB"
+    },
+    {
+      "requests": 10,
+      "executed": 1,
+      "seconds": 0.101,
+      "errors": [],
+      "ramPeakBytes": 1343827968,
+      "gpuPeakBytes": 1580478976,
+      "gpuSmi": "1761 MiB, 8192 MiB"
+    }
+  ],
+  "differentImages": {
+    "requests": 5,
+    "executed": 5,
+    "seconds": 0.494,
+    "errors": [],
+    "ramPeakBytes": 1343827968,
+    "gpuPeakBytes": 1580478976,
+    "gpuSmi": "1761 MiB, 8192 MiB"
+  },
+  "vectorsCommitted": false
+}

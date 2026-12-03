@@ -1,0 +1,495 @@
+{
+  "probe": "us-catalog-images",
+  "domesticClothingPhotos": "0/35",
+  "domesticTrialComplete": false,
+  "accuracy": null,
+  "products": [
+    {
+      "familyFromTitle": "bag",
+      "handle": "top-gun®-canvas-duffle-bag",
+      "predictedFamily": "bag",
+      "labelProbability": 0.997805,
+      "labels": [
+        {
+          "family": "bag",
+          "probability": 0.997805
+        },
+        {
+          "family": "bomber",
+          "probability": 0.001938
+        },
+        {
+          "family": "leather",
+          "probability": 0.000117
+        },
+        {
+          "family": "tee",
+          "probability": 8.3e-05
+        },
+        {
+          "family": "hat",
+          "probability": 3.9e-05
+        },
+        {
+          "family": "hoodie",
+          "probability": 1.8e-05
+        }
+      ],
+      "textAlignment": 0.36472,
+      "textAlignmentExecuted": true,
+      "color": "red",
+      "material": "미확인",
+      "origin": "미확인",
+      "inferenceSeconds": 0.563,
+      "gpuPeakBytes": 1580478976,
+      "device": "cuda",
+      "torchVersion": "2.6.0+cu124",
+      "models": [
+        {
+          "id": "openai/clip-vit-base-patch32",
+          "license": "MIT",
+          "weightSha256": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f",
+          "role": "text-alignment"
+        },
+        {
+          "id": "patrickjohncyh/fashion-clip",
+          "license": "MIT",
+          "weightSha256": "4977e3a54929eccf065ce449aeaf296f0e5cb6b28e8798c3c97d67cb2f6dafc9",
+          "role": "garment-family"
+        },
+        {
+          "id": "facebook/dinov2-base",
+          "license": "Apache-2.0",
+          "weightSha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+          "role": "shape"
+        }
+      ],
+      "shapeDimensions": 768,
+      "visionModelExecuted": true,
+      "accuracy": null,
+      "purchasable": false,
+      "licenseProof": false,
+      "sameProduct": false,
+      "patchLocalizationExecuted": false
+    },
+    {
+      "familyFromTitle": "bomber",
+      "handle": "limited-edition-miss-top-gun®-ma-1-bomber-jacket-with-patches",
+      "predictedFamily": "bomber",
+      "labelProbability": 0.999884,
+      "labels": [
+        {
+          "family": "bomber",
+          "probability": 0.999884
+        },
+        {
+          "family": "leather",
+          "probability": 0.000115
+        },
+        {
+          "family": "hoodie",
+          "probability": 1e-06
+        },
+        {
+          "family": "bag",
+          "probability": 0.0
+        },
+        {
+          "family": "hat",
+          "probability": 0.0
+        },
+        {
+          "family": "tee",
+          "probability": 0.0
+        }
+      ],
+      "textAlignment": 0.345217,
+      "textAlignmentExecuted": true,
+      "color": "green",
+      "material": "미확인",
+      "origin": "미확인",
+      "inferenceSeconds": 0.063,
+      "gpuPeakBytes": 1580478976,
+      "device": "cuda",
+      "torchVersion": "2.6.0+cu124",
+      "models": [
+        {
+          "id": "openai/clip-vit-base-patch32",
+          "license": "MIT",
+          "weightSha256": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f",
+          "role": "text-alignment"
+        },
+        {
+          "id": "patrickjohncyh/fashion-clip",
+          "license": "MIT",
+          "weightSha256": "4977e3a54929eccf065ce449aeaf296f0e5cb6b28e8798c3c97d67cb2f6dafc9",
+          "role": "garment-family"
+        },
+        {
+          "id": "facebook/dinov2-base",
+          "license": "Apache-2.0",
+          "weightSha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+          "role": "shape"
+        }
+      ],
+      "shapeDimensions": 768,
+      "visionModelExecuted": true,
+      "accuracy": null,
+      "purchasable": false,
+      "licenseProof": false,
+      "sameProduct": false,
+      "patchLocalizationExecuted": false
+    },
+    {
+      "familyFromTitle": "hat",
+      "handle": "limited-edition-top-gun®-premium-cap",
+      "predictedFamily": "hat",
+      "labelProbability": 0.999802,
+      "labels": [
+        {
+          "family": "hat",
+          "probability": 0.999802
+        },
+        {
+          "family": "bag",
+          "probability": 5.9e-05
+        },
+        {
+          "family": "bomber",
+          "probability": 5.6e-05
+        },
+        {
+          "family": "tee",
+          "probability": 4.3e-05
+        },
+        {
+          "family": "hoodie",
+          "probability": 2.1e-05
+        },
+        {
+          "family": "leather",
+          "probability": 1.8e-05
+        }
+      ],
+      "textAlignment": 0.283653,
+      "textAlignmentExecuted": true,
+      "color": "red",
+      "material": "미확인",
+      "origin": "미확인",
+      "inferenceSeconds": 0.023,
+      "gpuPeakBytes": 1580478976,
+      "device": "cuda",
+      "torchVersion": "2.6.0+cu124",
+      "models": [
+        {
+          "id": "openai/clip-vit-base-patch32",
+          "license": "MIT",
+          "weightSha256": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f",
+          "role": "text-alignment"
+        },
+        {
+          "id": "patrickjohncyh/fashion-clip",
+          "license": "MIT",
+          "weightSha256": "4977e3a54929eccf065ce449aeaf296f0e5cb6b28e8798c3c97d67cb2f6dafc9",
+          "role": "garment-family"
+        },
+        {
+          "id": "facebook/dinov2-base",
+          "license": "Apache-2.0",
+          "weightSha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+          "role": "shape"
+        }
+      ],
+      "shapeDimensions": 768,
+      "visionModelExecuted": true,
+      "accuracy": null,
+      "purchasable": false,
+      "licenseProof": false,
+      "sameProduct": false,
+      "patchLocalizationExecuted": false
+    },
+    {
+      "familyFromTitle": "hoodie",
+      "handle": "top-gun-flying-legend-hoodie",
+      "predictedFamily": "hoodie",
+      "labelProbability": 0.999964,
+      "labels": [
+        {
+          "family": "hoodie",
+          "probability": 0.999964
+        },
+        {
+          "family": "bag",
+          "probability": 1.4e-05
+        },
+        {
+          "family": "bomber",
+          "probability": 1.4e-05
+        },
+        {
+          "family": "tee",
+          "probability": 4e-06
+        },
+        {
+          "family": "leather",
+          "probability": 2e-06
+        },
+        {
+          "family": "hat",
+          "probability": 1e-06
+        }
+      ],
+      "textAlignment": 0.346211,
+      "textAlignmentExecuted": true,
+      "color": "black",
+      "material": "미확인",
+      "origin": "미확인",
+      "inferenceSeconds": 0.022,
+      "gpuPeakBytes": 1580478976,
+      "device": "cuda",
+      "torchVersion": "2.6.0+cu124",
+      "models": [
+        {
+          "id": "openai/clip-vit-base-patch32",
+          "license": "MIT",
+          "weightSha256": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f",
+          "role": "text-alignment"
+        },
+        {
+          "id": "patrickjohncyh/fashion-clip",
+          "license": "MIT",
+          "weightSha256": "4977e3a54929eccf065ce449aeaf296f0e5cb6b28e8798c3c97d67cb2f6dafc9",
+          "role": "garment-family"
+        },
+        {
+          "id": "facebook/dinov2-base",
+          "license": "Apache-2.0",
+          "weightSha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+          "role": "shape"
+        }
+      ],
+      "shapeDimensions": 768,
+      "visionModelExecuted": true,
+      "accuracy": null,
+      "purchasable": false,
+      "licenseProof": false,
+      "sameProduct": false,
+      "patchLocalizationExecuted": false
+    },
+    {
+      "familyFromTitle": "leather",
+      "handle": "miss-top-gun®-long-leather-jacket",
+      "predictedFamily": "leather",
+      "labelProbability": 0.999018,
+      "labels": [
+        {
+          "family": "leather",
+          "probability": 0.999018
+        },
+        {
+          "family": "bomber",
+          "probability": 0.000958
+        },
+        {
+          "family": "hoodie",
+          "probability": 1e-05
+        },
+        {
+          "family": "bag",
+          "probability": 1e-05
+        },
+        {
+          "family": "hat",
+          "probability": 3e-06
+        },
+        {
+          "family": "tee",
+          "probability": 0.0
+        }
+      ],
+      "textAlignment": 0.281709,
+      "textAlignmentExecuted": true,
+      "color": "black",
+      "material": "미확인",
+      "origin": "미확인",
+      "inferenceSeconds": 0.023,
+      "gpuPeakBytes": 1580478976,
+      "device": "cuda",
+      "torchVersion": "2.6.0+cu124",
+      "models": [
+        {
+          "id": "openai/clip-vit-base-patch32",
+          "license": "MIT",
+          "weightSha256": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f",
+          "role": "text-alignment"
+        },
+        {
+          "id": "patrickjohncyh/fashion-clip",
+          "license": "MIT",
+          "weightSha256": "4977e3a54929eccf065ce449aeaf296f0e5cb6b28e8798c3c97d67cb2f6dafc9",
+          "role": "garment-family"
+        },
+        {
+          "id": "facebook/dinov2-base",
+          "license": "Apache-2.0",
+          "weightSha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+          "role": "shape"
+        }
+      ],
+      "shapeDimensions": 768,
+      "visionModelExecuted": true,
+      "accuracy": null,
+      "purchasable": false,
+      "licenseProof": false,
+      "sameProduct": false,
+      "patchLocalizationExecuted": false
+    },
+    {
+      "familyFromTitle": "tee",
+      "handle": "top-gun®-coronado-t-shirt",
+      "predictedFamily": "tee",
+      "labelProbability": 0.999911,
+      "labels": [
+        {
+          "family": "tee",
+          "probability": 0.999911
+        },
+        {
+          "family": "hoodie",
+          "probability": 6.8e-05
+        },
+        {
+          "family": "bag",
+          "probability": 1.3e-05
+        },
+        {
+          "family": "hat",
+          "probability": 4e-06
+        },
+        {
+          "family": "bomber",
+          "probability": 2e-06
+        },
+        {
+          "family": "leather",
+          "probability": 2e-06
+        }
+      ],
+      "textAlignment": 0.288523,
+      "textAlignmentExecuted": true,
+      "color": "black",
+      "material": "미확인",
+      "origin": "미확인",
+      "inferenceSeconds": 0.023,
+      "gpuPeakBytes": 1580478976,
+      "device": "cuda",
+      "torchVersion": "2.6.0+cu124",
+      "models": [
+        {
+          "id": "openai/clip-vit-base-patch32",
+          "license": "MIT",
+          "weightSha256": "a63082132ba4f97a80bea76823f544493bffa8082296d62d71581a4feff1576f",
+          "role": "text-alignment"
+        },
+        {
+          "id": "patrickjohncyh/fashion-clip",
+          "license": "MIT",
+          "weightSha256": "4977e3a54929eccf065ce449aeaf296f0e5cb6b28e8798c3c97d67cb2f6dafc9",
+          "role": "garment-family"
+        },
+        {
+          "id": "facebook/dinov2-base",
+          "license": "Apache-2.0",
+          "weightSha256": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+          "role": "shape"
+        }
+      ],
+      "shapeDimensions": 768,
+      "visionModelExecuted": true,
+      "accuracy": null,
+      "purchasable": false,
+      "licenseProof": false,
+      "sameProduct": false,
+      "patchLocalizationExecuted": false
+    }
+  ],
+  "shapePairs": [
+    {
+      "left": "bag",
+      "right": "bomber",
+      "shapeCosine": 0.109067
+    },
+    {
+      "left": "bag",
+      "right": "hat",
+      "shapeCosine": 0.143551
+    },
+    {
+      "left": "bag",
+      "right": "hoodie",
+      "shapeCosine": 0.074139
+    },
+    {
+      "left": "bag",
+      "right": "leather",
+      "shapeCosine": 0.07349
+    },
+    {
+      "left": "bag",
+      "right": "tee",
+      "shapeCosine": 0.110712
+    },
+    {
+      "left": "bomber",
+      "right": "hat",
+      "shapeCosine": 0.070965
+    },
+    {
+      "left": "bomber",
+      "right": "hoodie",
+      "shapeCosine": 0.427878
+    },
+    {
+      "left": "bomber",
+      "right": "leather",
+      "shapeCosine": 0.387357
+    },
+    {
+      "left": "bomber",
+      "right": "tee",
+      "shapeCosine": 0.158052
+    },
+    {
+      "left": "hat",
+      "right": "hoodie",
+      "shapeCosine": 0.133086
+    },
+    {
+      "left": "hat",
+      "right": "leather",
+      "shapeCosine": 0.068044
+    },
+    {
+      "left": "hat",
+      "right": "tee",
+      "shapeCosine": 0.212588
+    },
+    {
+      "left": "hoodie",
+      "right": "leather",
+      "shapeCosine": 0.120985
+    },
+    {
+      "left": "hoodie",
+      "right": "tee",
+      "shapeCosine": 0.507729
+    },
+    {
+      "left": "leather",
+      "right": "tee",
+      "shapeCosine": 0.048405
+    }
+  ],
+  "heldOutEvaluation": false,
+  "note": "미국 공개 목록 사진 6장의 실행 기록입니다. 유형 확률과 코사인 값은 정확도, 판매 가능성, 같은 상품 판정이 아닙니다."
+}

@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+import { alternatives, defaultSelection } from "../../../lib/arkaon";
+import { notFound } from "next/navigation";
+import ProductView from "../../../components/ProductView";
+import SiteFrame from "../../../components/SiteFrame";
+import { getCatalog, getProduct } from "../../../lib/catalog";
+import type { CatalogProduct } from "../../../lib/types";
+
+function recommendationPool(products: CatalogProduct[]) {
+  try {
+    const parsed = JSON.parse(readFileSync("public/arkaon-index.json", "utf8"));
+    return (Array.isArray(parsed) ? parsed : parsed.products) as CatalogProduct[];
+  } catch {
+    return products;
+  }
+}
+
+export function generateStaticParams() {
+  return getCatalog().products.map((product) => ({ handle: product.handle }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const product = getProduct(handle);
+  return { title: product ? `${product.title} | TOP GUN KOREA` : "TOP GUN KOREA" };
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
+  const catalog = getCatalog();
+  const product = getProduct(handle);
+  if (!product) notFound();
+  return (
+    <SiteFrame categories={catalog.categories}>
+      <section className="content">
+        <p className="small">환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")} ({catalog.rate.source}{catalog.rate.publisher ? ` · ${catalog.rate.publisher}` : ""}). IMF 대표환율은 적용하지 않았습니다.</p>
+        <ProductView product={product} rate={catalog.rate.usdKrw} recommendations={alternatives(product, recommendationPool(catalog.products), defaultSelection(product))} />
+      </section>
+    </SiteFrame>
+  );
+}
