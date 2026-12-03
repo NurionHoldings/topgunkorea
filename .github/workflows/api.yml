@@ -36,4 +36,4 @@ jobs:
         run: |
           export SESSION_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
           export OPERATOR_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
-          pytest -q
+          python -m pytest -q

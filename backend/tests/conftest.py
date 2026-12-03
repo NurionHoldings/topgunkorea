@@ -1,9 +1,11 @@
 import os
 import secrets
+import sys
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
 os.chdir(BACKEND)
+sys.path.insert(0, str(BACKEND))
 
 if not os.environ.get("DATABASE_URL"):
     import pgserver
