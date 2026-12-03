@@ -19,6 +19,9 @@ def ensure_operator(db: Session) -> None:
             email=email,
             password_hash=hash_password(settings.operator_password),
             role="operator",
-            totp_secret=settings.operator_totp_secret or None,
+            must_change_password=True,
+            mfa_required=True,
+            mfa_confirmed=False,
+            totp_secret=None,
         ))
         db.commit()

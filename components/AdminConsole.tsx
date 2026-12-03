@@ -38,11 +38,16 @@ export default function AdminConsole({
 }) {
   const [panel, setPanel] = useState("products");
   const [query, setQuery] = useState("");
-  const [apiBase, setApiBase] = useState("");
+  const [apiBase, setApiBase] = useState(process.env.NEXT_PUBLIC_API_BASE || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [saleHandle, setSaleHandle] = useState("");
   const [token, setToken] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState<string | null>(null);
+  const [nextPassword, setNextPassword] = useState("");
+  const [otp, setOtp] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [serverRole, setServerRole] = useState<string | null>(null);
   const [notice, setNotice] = useState("서버에 로그인하기 전에는 데이터가 변경되지 않습니다.");
   const [audit, setAudit] = useState<AuditLine[]>([{
@@ -63,29 +68,92 @@ export default function AdminConsole({
     setPanel("audit");
   }
 
+  function serverMessage(payload: { detail?: unknown }) {
+    return typeof payload?.detail === "string" ? payload.detail : "서버가 요청을 거부했습니다.";
+  }
+
+  function apiHeaders(json = false): Record<string, string> {
+    return {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(json ? { "Content-Type": "application/json" } : {}),
+      "X-Requested-With": "topgunkorea",
+    };
+  }
+
   async function login(event: React.FormEvent) {
     event.preventDefault();
     if (!apiBase.trim()) {
-      remember("login", "거부", "서버 주소가 없어 로그인하지 않았습니다.");
+      remember("login", "거부", "서버 주소가 없어 로그인하지 않았습니다. API에 연결하지 못했습니다.");
       return;
     }
     try {
       const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/auth/login`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Requested-With": "topgunkorea" },
         body: JSON.stringify({ email, password }),
       });
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        remember("login", "거부", payload.detail || "로그인하지 못했습니다.");
+        remember("login", "거부", serverMessage(payload));
         return;
       }
       setToken(payload.token);
+      setPurpose(payload.purpose);
       setServerRole(payload.role);
-      setPassword("");
-      remember("login", "허용", `${payload.role} 세션이 시작되었습니다.`);
+      if (payload.purpose !== "setup") setPassword("");
+      remember("login", "허용", payload.purpose === "setup" ? "초기 비밀번호와 다중인증을 먼저 설정해야 합니다." : `${payload.role} 세션이 시작되었습니다.`);
     } catch {
-      remember("login", "거부", "서버에 연결하지 못했습니다.");
+      remember("login", "거부", "API에 연결하지 못했습니다. 데이터는 변경되지 않았습니다.");
+    }
+  }
+
+  async function finishSetup(event: React.FormEvent) {
+    event.preventDefault();
+    if (!token) return;
+    const base = apiBase.replace(/\/$/, "");
+    try {
+      if (nextPassword) {
+        const response = await fetch(`${base}/api/auth/password`, {
+          method: "POST",
+          headers: apiHeaders(true),
+          body: JSON.stringify({ current: password, next: nextPassword }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          remember("password", "거부", serverMessage(payload));
+          return;
+        }
+        setPassword("");
+        setNextPassword("");
+      }
+      if (!mfaSecret) {
+        const response = await fetch(`${base}/api/auth/mfa/setup`, { method: "POST", headers: apiHeaders() });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          remember("mfa", "거부", serverMessage(payload));
+          return;
+        }
+        setMfaSecret(payload.secret);
+        remember("mfa", "허용", "인증 앱에 키를 등록한 뒤 코드를 입력합니다. 키는 감사기록에 남기지 않습니다.");
+        return;
+      }
+      const response = await fetch(`${base}/api/auth/mfa/confirm`, {
+        method: "POST",
+        headers: apiHeaders(true),
+        body: JSON.stringify({ code: otp }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        remember("mfa", "거부", serverMessage(payload));
+        return;
+      }
+      setRecoveryCodes(payload.recoveryCodes || []);
+      setPurpose(payload.purpose);
+      setMfaSecret("");
+      setOtp("");
+      remember("mfa", "허용", "다중인증을 마쳤습니다. 복구 코드는 이 화면에만 표시되며 감사기록에 저장하지 않습니다.");
+    } catch {
+      remember("mfa", "거부", "API에 연결하지 못했습니다. 데이터는 변경되지 않았습니다.");
     }
   }
 
@@ -96,7 +164,7 @@ export default function AdminConsole({
       return;
     }
     const base = apiBase.replace(/\/$/, "");
-    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    const headers = apiHeaders(true);
     let path = "";
     let method = "POST";
     let body: unknown = undefined;
@@ -110,7 +178,10 @@ export default function AdminConsole({
       }
       path = `/api/products/${encodeURIComponent(saleHandle.trim())}/domestic-sale`;
       method = "PATCH";
-      body = { status: "approved", reason: "운영자 판매 승인" };
+      body = {
+        status: action === "국내 판매 승인 취소" ? "pending" : "approved",
+        reason: action === "국내 판매 승인 취소" ? "운영자 판매 승인 취소" : "운영자 판매 승인",
+      };
     } else if (permission === "org.approve") {
       const listed = await fetch(`${base}/api/organizations`, { headers }).then((response) => response.json());
       const target = Array.isArray(listed) ? listed.find((item) => item.status === "submitted") : null;
@@ -127,7 +198,7 @@ export default function AdminConsole({
     try {
       const response = await fetch(`${base}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
       const payload = await response.json().catch(() => ({}));
-      remember(action, response.ok ? "허용" : "거부", payload.detail || "서버가 응답했습니다.");
+      remember(action, response.ok ? "허용" : "거부", response.ok ? "서버가 응답했습니다." : serverMessage(payload));
     } catch {
       remember(action, "거부", "서버에 연결하지 못했습니다.");
     }
@@ -141,8 +212,17 @@ export default function AdminConsole({
         <label>이메일<input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label>
         <label>비밀번호<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label>
         <button type="submit">{token ? "다시 로그인" : "로그인"}</button>
-        <p>{token ? `서버 역할 ${serverRole} · ${current.sees}` : "서버 세션 없음"}</p>
+        <p>{token ? `서버 역할 ${serverRole} · ${purpose === "setup" ? "초기 설정" : current.sees}` : "서버 세션 없음"}</p>
       </form>
+      {purpose === "setup" ? (
+        <form className="console-bar" onSubmit={finishSetup}>
+          <label>새 비밀번호<input type="password" value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} autoComplete="new-password" /></label>
+          <label>인증 코드<input value={otp} onChange={(event) => setOtp(event.target.value)} inputMode="numeric" autoComplete="one-time-code" /></label>
+          <button type="submit">{mfaSecret ? "다중인증 확인" : "비밀번호 변경 후 키 발급"}</button>
+          {mfaSecret ? <p>인증 앱 키 {mfaSecret}</p> : null}
+          {recoveryCodes.length ? <p>복구 코드 {recoveryCodes.join(" ")}</p> : null}
+        </form>
+      ) : null}
       <div className="tabs">
         {[
           ["products", "상품"],
@@ -256,6 +336,7 @@ export default function AdminConsole({
         {actions.map((action) => (
           <button type="button" key={action.permission} onClick={() => act(action.name, action.permission)}>{action.label}</button>
         ))}
+        <button type="button" onClick={() => act("국내 판매 승인 취소", "sale.approve")}>국내 판매 승인 취소</button>
       </div>
     </section>
   );

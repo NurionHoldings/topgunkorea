@@ -1,12 +1,15 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
+import pyotp
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.models import AuditEvent, Collection, Contract, ExchangeRate, Inventory, InventoryMovement, Organization, Product, Session as LoginSession, User, Warehouse
-from app.security import allowed, audit, get_db, hash_token, new_token, require_user, session_expiry, totp_matches, verify_password
+from app.config import get_settings
+from app.models import AuditEvent, Collection, Contract, ExchangeRate, Inventory, InventoryMovement, Organization, Product, RecoveryCode, Session as LoginSession, User, Warehouse
+from app.security import allowed, audit, get_db, hash_password, hash_token, new_token, require_user, session_expiry, verify_password
 
 router = APIRouter(prefix="/api")
 
@@ -17,6 +20,16 @@ class LoginIn(BaseModel):
     email: str
     password: str
     totp: str | None = None
+    recoveryCode: str | None = None
+
+
+class PasswordIn(BaseModel):
+    current: str
+    next: str = Field(min_length=12)
+
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=8)
 
 
 class OrganizationIn(BaseModel):
@@ -54,6 +67,27 @@ class CountIn(BaseModel):
     reason: str = Field(min_length=2)
 
 
+class ConfirmIn(BaseModel):
+    productHandle: str
+    warehouseName: str = Field(min_length=1)
+    quantity: int = Field(ge=0)
+    reason: str = Field(min_length=2)
+    observed: bool = False
+
+
+class MoveIn(BaseModel):
+    productHandle: str
+    delta: int
+    expected: int = Field(ge=0)
+    reason: str = Field(min_length=2)
+
+
+class MemberIn(BaseModel):
+    email: str
+    password: str = Field(min_length=12)
+    role: str
+
+
 def org_view(item: Organization) -> dict:
     return {
         "id": item.id,
@@ -63,13 +97,41 @@ def org_view(item: Organization) -> dict:
         "contactName": item.contact_name,
         "region": item.region,
         "status": item.status,
+        "dataClass": item.data_class,
         "feePolicy": item.fee_policy or "미확정",
     }
 
 
+def session_purpose(user: User) -> str:
+    if user.must_change_password or (user.mfa_required and not user.mfa_confirmed):
+        return "setup"
+    return "full"
+
+
+def login_view(user: User, token: str) -> dict:
+    return {
+        "token": token,
+        "role": user.role,
+        "email": user.email,
+        "purpose": session_purpose(user),
+        "mustChangePassword": user.must_change_password,
+        "mfaConfirmed": user.mfa_confirmed,
+    }
+
+
+def open_full_session(db: Session, user: User, authorization: str | None) -> None:
+    if session_purpose(user) != "full" or not authorization or not authorization.startswith("Bearer "):
+        return
+    token_hash = hash_token(authorization.removeprefix("Bearer ").strip())
+    login = db.scalars(select(LoginSession).where(LoginSession.token_hash == token_hash)).one_or_none()
+    if login:
+        login.purpose = "full"
+
+
 @router.get("/health")
-def health():
-    return {"ok": True, "payment": False}
+def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"ok": True, "payment": False, "environment": get_settings().app_env, "database": "connected"}
 
 
 @router.post("/auth/login")
@@ -90,17 +152,73 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
             audit(db, "login", "거부", "이메일 또는 비밀번호가 올바르지 않습니다.")
         db.commit()
         raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 올바르지 않습니다.")
-    if not totp_matches(user.totp_secret, body.totp):
-        audit(db, "login", "거부", "다중인증 코드가 필요합니다.", user)
-        db.commit()
-        raise HTTPException(status_code=401, detail="다중인증 코드가 필요합니다.")
+    if user.mfa_confirmed:
+        recovery = None
+        if body.recoveryCode:
+            recovery = db.scalars(select(RecoveryCode).where(
+                RecoveryCode.user_id == user.id,
+                RecoveryCode.code_hash == hash_token(body.recoveryCode),
+                RecoveryCode.used_at.is_(None),
+            )).one_or_none()
+        totp_ok = bool(body.totp and user.totp_secret and pyotp.TOTP(user.totp_secret).verify(body.totp, valid_window=1))
+        if recovery is None and not totp_ok:
+            audit(db, "login", "거부", "다중인증 코드가 필요합니다.", user)
+            db.commit()
+            raise HTTPException(status_code=401, detail="다중인증 코드가 필요합니다.")
+        if recovery is not None:
+            recovery.used_at = now
     user.failed_attempts = 0
     user.locked_until = None
     token = new_token()
-    db.add(LoginSession(user_id=user.id, token_hash=hash_token(token), expires_at=session_expiry()))
+    db.add(LoginSession(user_id=user.id, token_hash=hash_token(token), expires_at=session_expiry(), purpose=session_purpose(user)))
     audit(db, "login", "허용", "로그인했습니다.", user)
     db.commit()
-    return {"token": token, "role": user.role, "email": user.email, "mfa": bool(user.totp_secret)}
+    return login_view(user, token)
+
+
+@router.post("/auth/password")
+def change_password(body: PasswordIn, authorization: str | None = Header(default=None), db: Session = Depends(get_db), user: User = Depends(require_user())):
+    if not verify_password(body.current, user.password_hash):
+        audit(db, "password", "거부", "현재 비밀번호가 올바르지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=401, detail="현재 비밀번호가 올바르지 않습니다.")
+    if body.current == body.next:
+        raise HTTPException(status_code=422, detail="새 비밀번호는 현재 비밀번호와 달라야 합니다.")
+    user.password_hash = hash_password(body.next)
+    user.must_change_password = False
+    open_full_session(db, user, authorization)
+    audit(db, "password", "허용", "비밀번호를 변경했습니다.", user)
+    db.commit()
+    return {"ok": True, "purpose": session_purpose(user)}
+
+
+@router.post("/auth/mfa/setup")
+def setup_mfa(db: Session = Depends(get_db), user: User = Depends(require_user())):
+    if user.mfa_confirmed:
+        raise HTTPException(status_code=409, detail="다중인증이 이미 설정되어 있습니다.")
+    secret = pyotp.random_base32()
+    user.totp_secret = secret
+    user.mfa_required = True
+    audit(db, "mfa.setup", "허용", "다중인증 설정을 시작했습니다.", user)
+    db.commit()
+    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="TOP GUN KOREA")
+    return {"secret": secret, "otpauth": uri}
+
+
+@router.post("/auth/mfa/confirm")
+def confirm_mfa(body: CodeIn, authorization: str | None = Header(default=None), db: Session = Depends(get_db), user: User = Depends(require_user())):
+    if not user.totp_secret or not pyotp.TOTP(user.totp_secret).verify(body.code, valid_window=1):
+        audit(db, "mfa.confirm", "거부", "다중인증 코드가 올바르지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=401, detail="다중인증 코드가 올바르지 않습니다.")
+    user.mfa_confirmed = True
+    codes = [secrets.token_hex(4) for _ in range(8)]
+    for code in codes:
+        db.add(RecoveryCode(user_id=user.id, code_hash=hash_token(code)))
+    open_full_session(db, user, authorization)
+    audit(db, "mfa.confirm", "허용", "다중인증과 복구 코드를 발급했습니다.", user)
+    db.commit()
+    return {"ok": True, "purpose": session_purpose(user), "recoveryCodes": codes}
 
 
 @router.post("/auth/logout")
@@ -117,7 +235,14 @@ def logout(authorization: str | None = Header(default=None), db: Session = Depen
 
 @router.get("/auth/me")
 def me(user: User = Depends(require_user())):
-    return {"email": user.email, "role": user.role, "organizationId": user.organization_id, "mfa": bool(user.totp_secret)}
+    return {
+        "email": user.email,
+        "role": user.role,
+        "organizationId": user.organization_id,
+        "purpose": session_purpose(user),
+        "mustChangePassword": user.must_change_password,
+        "mfaConfirmed": user.mfa_confirmed,
+    }
 
 
 @router.get("/summary")
@@ -274,6 +399,14 @@ def organization_status(org_id: str, body: StatusIn, db: Session = Depends(get_d
         audit(db, "organization.status", "거부", "신청, 심사, 승인, 활성화 순서를 건너뛸 수 없습니다.", user, organization_id=item.id)
         db.commit()
         raise HTTPException(status_code=409, detail="상태 순서를 건너뛸 수 없습니다.")
+    if body.status in {"approved", "active"} and item.data_class != "operational":
+        audit(db, "organization.status", "거부", "검증용 조직은 실제 승인 조직으로 등록하지 않습니다.", user, organization_id=item.id)
+        db.commit()
+        raise HTTPException(status_code=409, detail="검증용 조직은 실제 승인 조직으로 등록하지 않습니다.")
+    if body.status in {"approved", "active"} and get_settings().app_env != "production":
+        audit(db, "organization.status", "거부", "검증 환경에서는 조직을 승인하지 않습니다.", user, organization_id=item.id)
+        db.commit()
+        raise HTTPException(status_code=409, detail="검증 환경에서는 조직을 승인하지 않습니다.")
     before = item.status
     item.status = body.status
     audit(db, "organization.status", "허용", body.reason, user, organization_id=item.id, before={"status": before}, after={"status": body.status})
@@ -320,6 +453,83 @@ def count_inventory(body: CountIn, db: Session = Depends(get_db), user: User = D
         db.commit()
         raise HTTPException(status_code=409, detail="미확인 재고를 임의 수량으로 바꾸지 않습니다.")
     raise HTTPException(status_code=409, detail="실사로 확인된 재고만 기록할 수 있습니다.")
+
+
+@router.post("/inventory/confirm")
+def confirm_inventory(body: ConfirmIn, db: Session = Depends(get_db), user: User = Depends(require_user("inventory.write"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    if not body.observed:
+        audit(db, "inventory.confirm", "거부", "실사 확인 없이 재고 수량을 기록하지 않습니다.", user, after={"handle": product.handle})
+        db.commit()
+        raise HTTPException(status_code=409, detail="실사 확인 없이 재고 수량을 기록하지 않습니다.")
+    warehouse = db.scalars(select(Warehouse).where(Warehouse.name == body.warehouseName.strip(), Warehouse.organization_id == user.organization_id)).one_or_none()
+    if warehouse is None:
+        warehouse = Warehouse(organization_id=user.organization_id, name=body.warehouseName.strip(), kind="counted")
+        db.add(warehouse)
+        db.flush()
+    row = db.scalars(select(Inventory).where(Inventory.warehouse_id == warehouse.id, Inventory.product_id == product.id)).one_or_none()
+    before = row.quantity if row else None
+    if row is None:
+        row = Inventory(warehouse_id=warehouse.id, product_id=product.id, quantity=body.quantity, status="confirmed", version=1)
+        db.add(row)
+    else:
+        row.quantity = body.quantity
+        row.status = "confirmed"
+        row.version += 1
+    product.domestic_stock_status = "confirmed"
+    db.add(InventoryMovement(product_id=product.id, quantity_before=before, quantity_after=body.quantity, reason=body.reason, result="허용", actor_id=user.id))
+    audit(db, "inventory.confirm", "허용", body.reason, user, before={"quantity": before}, after={"handle": product.handle, "quantity": body.quantity})
+    db.commit()
+    return {"handle": product.handle, "quantity": body.quantity, "status": "confirmed"}
+
+
+@router.post("/inventory/movements")
+def move_inventory(body: MoveIn, db: Session = Depends(get_db), user: User = Depends(require_user("inventory.write"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle).with_for_update()).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    if product.domestic_stock_status != "confirmed":
+        audit(db, "inventory.move", "거부", "확인되지 않은 재고는 입출고하지 않습니다.", user, after={"handle": product.handle})
+        db.commit()
+        raise HTTPException(status_code=409, detail="확인되지 않은 재고는 입출고하지 않습니다.")
+    row = db.scalars(select(Inventory).where(Inventory.product_id == product.id, Inventory.status == "confirmed").with_for_update()).one_or_none()
+    if row is None or row.quantity is None:
+        raise HTTPException(status_code=409, detail="확인된 재고 행이 없습니다.")
+    if row.quantity != body.expected:
+        audit(db, "inventory.move", "거부", "다른 재고 변경과 충돌했습니다.", user, before={"quantity": row.quantity}, after={"expected": body.expected})
+        db.commit()
+        raise HTTPException(status_code=409, detail="다른 재고 변경과 충돌했습니다.")
+    updated = row.quantity + body.delta
+    if updated < 0:
+        raise HTTPException(status_code=409, detail="재고가 0보다 작아집니다.")
+    before = row.quantity
+    row.quantity = updated
+    row.version += 1
+    db.add(InventoryMovement(inventory_id=row.id, product_id=product.id, quantity_before=before, quantity_after=updated, reason=body.reason, result="허용", actor_id=user.id))
+    audit(db, "inventory.move", "허용", body.reason, user, before={"quantity": before}, after={"quantity": updated})
+    db.commit()
+    return {"quantity": updated, "version": row.version}
+
+
+@router.post("/organizations/{org_id}/members")
+def add_member(org_id: str, body: MemberIn, db: Session = Depends(get_db), user: User = Depends(require_user("org.approve"))):
+    item = db.get(Organization, org_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="조직이 없습니다.")
+    expected = {"regional": "regional", "dealer": "dealer", "vendor": "vendor"}.get(item.kind)
+    if body.role in {"operator", "staff"} or body.role != expected:
+        audit(db, "member", "거부", "이 조직에 상위 권한을 부여하지 않습니다.", user, organization_id=item.id)
+        db.commit()
+        raise HTTPException(status_code=403, detail="이 조직에 상위 권한을 부여하지 않습니다.")
+    email = body.email.strip().lower()
+    if db.scalars(select(User).where(User.email == email)).one_or_none():
+        raise HTTPException(status_code=409, detail="이미 등록된 이메일입니다.")
+    db.add(User(email=email, password_hash=hash_password(body.password), role=body.role, organization_id=item.id))
+    audit(db, "member", "허용", "조직 범위의 계정을 만들었습니다.", user, organization_id=item.id, after={"email": email, "role": body.role})
+    db.commit()
+    return {"email": email, "role": body.role}
 
 
 @router.get("/audit")

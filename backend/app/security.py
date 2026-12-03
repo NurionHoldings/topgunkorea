@@ -92,6 +92,10 @@ def require_user(permission: str | None = None):
             audit(db, permission, "거부", "이 역할에는 해당 권한이 없습니다.", user)
             db.commit()
             raise HTTPException(status_code=403, detail="이 역할에는 해당 권한이 없습니다.")
+        if permission and login.purpose != "full":
+            audit(db, permission, "거부", "초기 비밀번호 변경과 다중인증이 끝나지 않았습니다.", user)
+            db.commit()
+            raise HTTPException(status_code=403, detail="초기 비밀번호 변경과 다중인증을 마친 뒤에 데이터를 변경할 수 있습니다.")
         return user
 
     return dependency

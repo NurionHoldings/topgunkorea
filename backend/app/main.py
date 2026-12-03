@@ -2,12 +2,27 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.bootstrap import ensure_operator
 from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.routers.api import router
 from app.security import set_factory
+
+
+class OriginGuard:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] in {"POST", "PATCH", "DELETE"}:
+            headers = {key.decode().lower(): value.decode() for key, value in scope["headers"]}
+            origin = headers.get("origin")
+            if origin and origin not in get_settings().origins:
+                await JSONResponse({"detail": "허용되지 않은 출처입니다."}, status_code=403)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
 
 
 @asynccontextmanager
@@ -28,6 +43,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="TOP GUN KOREA API", lifespan=lifespan)
     app.state.engine = engine
     app.state.sessions = sessions
+    app.add_middleware(OriginGuard)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,

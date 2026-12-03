@@ -3,16 +3,12 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.bootstrap import ensure_operator
 from app.config import get_settings
 from app.main import create_app
-from app.models import Inventory, Organization, Product, Session as LoginSession, User
+from app.models import Collection, Inventory, Organization, Product, Session as LoginSession, User
 from app.seed import import_catalog
 from app.security import hash_password, hash_token
 
@@ -28,27 +24,12 @@ def ensure_user(db, email, password, role, organization_id=None):
     user.failed_attempts = 0
     user.locked_until = None
     user.active = True
+    user.must_change_password = False
+    user.mfa_required = False
+    user.mfa_confirmed = False
+    user.totp_secret = None
     db.commit()
     return user
-
-
-@pytest.fixture(scope="session")
-def application():
-    get_settings.cache_clear()
-    command.upgrade(Config("alembic.ini"), "head")
-    app = create_app()
-    db = app.state.sessions()
-    import_catalog(db)
-    ensure_operator(db)
-    ensure_user(db, os.environ["OPERATOR_EMAIL"].strip().lower(), os.environ["OPERATOR_PASSWORD"], "operator")
-    db.close()
-    return app
-
-
-@pytest.fixture
-def client(application):
-    with TestClient(application) as test_client:
-        yield test_client
 
 
 def auth_headers(client):
@@ -66,6 +47,8 @@ def test_catalog_matches_source(application):
     rows = db.scalars(select(Product)).all()
     by_handle = {row.handle: row for row in rows}
     assert len(rows) == 181
+    assert db.scalar(select(func.count()).select_from(Collection)) == 49
+    assert import_catalog(db)["inserted"] == 0
     assert catalog["rate"]["source"] == "서울외국환중개 매매기준율"
     assert "IMF" not in catalog["rate"]["source"]
     for raw in catalog["products"]:
