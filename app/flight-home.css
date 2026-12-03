@@ -36,3 +36,38 @@
 .flight-home a:focus-visible{outline:3px solid #b38b42;outline-offset:4px}
 @media(max-width:700px){.flight-home .stage{min-height:580px}.flight-home .stage-copy{padding:48px 7%}.flight-home .stage h1{font-size:clamp(56px,15vw,90px)}.flight-home .stage:after{background:linear-gradient(90deg,#10151dcc,#10151d55),linear-gradient(0deg,#10151daa,transparent)}.flight-home .dept{gap:14px 22px}.flight-home .mosaic{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:8px}.flight-home .tile,.flight-home .tile.tall{grid-row:auto;min-height:190px}.flight-home .tile>span{font-size:clamp(20px,6vw,32px);padding:12px}.flight-home .feature-row{grid-template-columns:1fr}.flight-home .quiet-grid{gap:12px}}
 @media(prefers-reduced-motion:reduce){.flight-home .tile img,.flight-home .pill{transition:none}.flight-home .tile:hover img{transform:none}}
+
+/* Mobile and tablet refinement: keep the editorial composition without oversized hero. */
+.flight-home .stage-copy,.flight-home .feature-row>div,.flight-home .feature-side>*{min-width:0}
+.flight-home .dept a,.flight-home .pill,.flight-home .center-link a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.flight-home .dept a{gap:6px}
+.flight-home .rate-note{overflow-wrap:anywhere}
+@media (min-width:701px) and (max-width:900px){
+ .flight-home .stage{min-height:clamp(460px,68svh,680px)}
+ .flight-home .mosaic{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+ .flight-home .tile,.flight-home .tile.tall{grid-row:auto;min-height:260px}
+ .flight-home .feature-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:700px){
+ .flight-home .stage{min-height:clamp(350px,62svh,510px)}
+ .flight-home .stage-copy{padding:36px 6%;max-width:100%}
+ .flight-home .stage h1{font-size:clamp(48px,13.5vw,82px);letter-spacing:-.035em;overflow-wrap:normal}
+ .flight-home .stage .eyebrow{font-size:10px;letter-spacing:.18em}
+ .flight-home .flight-ko{font-size:14px;margin-bottom:18px;word-break:keep-all}
+ .flight-home .flight-sub{font-size:23px}
+ .flight-home .stage .hero-photo{object-position:center}
+ .flight-home .dept{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:12px 5%}
+ .flight-home .dept a{justify-content:space-between;min-width:0;overflow-wrap:anywhere}
+ .flight-home .flight-heading{padding:40px 6% 18px}
+ .flight-home .flight-heading h2,.flight-home .edit-head h2{font-size:clamp(30px,8vw,48px);overflow-wrap:anywhere}
+ .flight-home .tile,.flight-home .tile.tall{min-height:0;aspect-ratio:4/5}
+ .flight-home .tile>span{font-size:clamp(17px,5vw,28px);overflow-wrap:anywhere;max-width:100%}
+ .flight-home .edit{padding:44px 5%}
+ .flight-home .feature-row{gap:16px}
+ .flight-home .feature-side,.flight-home .quiet-grid{gap:10px}
+ .flight-home .band{padding:55px 6%}
+ .flight-home .band h2{font-size:clamp(24px,7vw,40px);word-break:keep-all}
+}
+@media (max-width:700px) and (orientation:landscape){.flight-home .stage{min-height:320px}}
+@media (hover:none){.flight-home .tile:hover img{transform:none}}
+@media (prefers-reduced-motion:reduce){html:has(.flight-home){scroll-behavior:auto}}
