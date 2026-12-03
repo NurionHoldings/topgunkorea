@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "./flight-home.css";
 import SiteFrame from "../components/SiteFrame";
 import ProductCard from "../components/ProductCard";
 import { categoryLabel, featuredCategories, getCatalog, toCard } from "../lib/catalog";
@@ -19,11 +20,14 @@ export default function Home() {
 
   return (
     <SiteFrame categories={catalog.categories}>
+      <div className="flight-home">
       <section className="stage">
         {hero ? <img className="hero-photo" src={hero.src} alt={hero.alt || "TOP GUN"} /> : null}
         <div className="stage-copy">
           <p className="eyebrow">THE FLYING LEGEND</p>
           <h1>TOP GUN</h1>
+          <p className="flight-sub">Beyond the Sky.</p>
+          <p className="flight-ko">하늘을 향한 열망, 시대를 초월하는 품격.</p>
           <Link className="pill" href="/shop/">DISCOVER MORE</Link>
         </div>
       </section>
@@ -37,6 +41,11 @@ export default function Home() {
         ))}
       </nav>
 
+      <div className="flight-heading">
+        <p className="eyebrow">THE COLLECTIONS</p>
+        <h2>Explore the world of flight.</h2>
+        <p>탑건의 컬렉션을 만나보세요.</p>
+      </div>
       <section className="mosaic">
         {tiles.map((category, index) => (
           <Link className={index === 0 ? "tile tall" : "tile"} key={category.handle} href={`/shop/${category.handle}/`}>
@@ -72,6 +81,7 @@ export default function Home() {
         <h2>하늘에서 시작된 전설,<br />대한민국에서 만나다.</h2>
         <Link className="text-link light" href="/partners/">유통 조직 안내</Link>
       </section>
+    </div>
     </SiteFrame>
   );
 }
