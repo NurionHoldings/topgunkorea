@@ -26,3 +26,6 @@ organizations, memberships, partners, partner_contracts, products, variants, war
 수입·배급 및 운영사: (주)아세아홀딩스 (운영자 지정). 사업자등록번호 및 기타 법정 표시사항은 별도 확인 후 등록.
 
 - 운영사 주소: 서울 강동구 동남로 885, 2층 (운영자 제공).
+
+- 대표이사: 고 윤
+- 대표전화: 010-5342-5301
