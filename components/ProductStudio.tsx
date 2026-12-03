@@ -19,13 +19,15 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
   const [material, setMaterial] = useState("");
   const [batch, setBatch] = useState("");
   const [categoryMode, setCategoryMode] = useState("auto");
+  const [registrationMode, setRegistrationMode] = useState("B");
+  const [usHandle, setUsHandle] = useState("");
   const [files, setFiles] = useState<Record<string, File | undefined>>({});
   const ready = SHOTS.filter(([role]) => files[role]).length;
   const missing = SHOTS.filter(([role]) => !files[role]).map(([, label]) => label);
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    const gaps = [!title.trim() ? "상품명" : "", !sku.trim() ? "국내 상품 식별번호" : "", ...missing].filter(Boolean);
+    const gaps = [!title.trim() ? "상품명" : "", !sku.trim() ? "국내 상품 식별번호" : "", registrationMode === "A" && !usHandle.trim() ? "미국 오리지널 상품" : "", ...missing].filter(Boolean);
     if (!apiBase.trim() || !token) {
       onNotice(gaps.length ? `등록하지 않았습니다. 누락: ${gaps.join(", ")}` : "미리보기에는 저장 API가 연결되어 있지 않습니다. 사진과 입력값은 서버에 올리지 않았습니다.");
       return;
@@ -39,7 +41,7 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
     const response = await fetch(`${base}/api/studio/drafts`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ title, sku, color, material }),
+      body: JSON.stringify({ title, sku, color, material, mode: registrationMode, usHandle: usHandle || null }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -87,6 +89,14 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
     <form className="studio" onSubmit={save}>
       <p>ARKAON PRODUCT STUDIO</p>
       <p>라이선스 미확정 · 공개 판매 차단</p>
+      <p>합성 이미지 시험만으로는 실제 의류 편집을 완료로 보지 않습니다.</p>
+      <fieldset>
+        <legend>등록 방식</legend>
+        <label><input type="radio" name="registration" checked={registrationMode === "A"} onChange={() => setRegistrationMode("A")} />오리지널 대응 상품</label>
+        <label><input type="radio" name="registration" checked={registrationMode === "B"} onChange={() => setRegistrationMode("B")} />자동 분석 등록</label>
+        <label><input type="radio" name="registration" checked={registrationMode === "C"} onChange={() => setRegistrationMode("C")} />국내 독자 상품</label>
+      </fieldset>
+      <label>미국 오리지널 상품<input value={usHandle} onChange={(event) => setUsHandle(event.target.value)} placeholder="상품 주소 이름" /></label>
       <p>촬영 항목 확인 {ready}/7</p>
       <div className="studio-shots">
         {SHOTS.map(([role, label]) => (

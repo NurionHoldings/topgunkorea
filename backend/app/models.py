@@ -382,6 +382,8 @@ class DomesticProduct(Base):
     color: Mapped[str | None] = mapped_column(String(80), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     studio_status: Mapped[str] = mapped_column(String(32), default="draft")
+    registration_mode: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    paired_product_id: Mapped[str | None] = mapped_column(ForeignKey("products.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -452,6 +454,37 @@ class PlacementEvent(Base):
     placement_id: Mapped[str] = mapped_column(ForeignKey("placements.id"), index=True)
     action: Mapped[str] = mapped_column(String(32))
     mode: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class CatalogSlot(Base):
+    __tablename__ = "catalog_slots"
+
+    id: Mapped[str] = mapped_column(String(160), primary_key=True)
+    area: Mapped[str] = mapped_column(String(32))
+    ref_handle: Mapped[str] = mapped_column(String(300))
+
+
+class SlotAssignment(Base):
+    __tablename__ = "slot_assignments"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    slot_id: Mapped[str] = mapped_column(ForeignKey("catalog_slots.id"), index=True)
+    domestic_product_id: Mapped[str | None] = mapped_column(ForeignKey("domestic_products.id"), nullable=True)
+    mode: Mapped[str] = mapped_column(String(32))
+    visibility: Mapped[str] = mapped_column(String(16), default="private")
+    status: Mapped[str] = mapped_column(String(32), default="test_draft")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class IdentityLock(Base):
+    __tablename__ = "identity_locks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), index=True)
+    handle: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

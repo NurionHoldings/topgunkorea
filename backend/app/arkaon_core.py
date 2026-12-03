@@ -55,6 +55,11 @@ def discover_core() -> dict:
         "evidence": evidence,
         "reason": "실사용 매칭·수요·수익 API의 성공 응답이 없습니다.",
         "endpoints": {
+            "analyze": "미연결",
+            "classify": "미연결",
+            "edit": "미연결",
+            "match": "미연결",
+            "layout": "미연결",
             "matching": "미연결",
             "demand": "미연결",
             "production": "미연결",

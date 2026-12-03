@@ -2,7 +2,7 @@ from pathlib import Path
 
 from sqlalchemy import func, select
 
-from app.models import DomesticProduct, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, StudioNote
+from app.models import DomesticProduct, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, SlotAssignment, StudioNote
 from tests.test_platform import auth_headers
 
 
@@ -50,6 +50,7 @@ def test_korea_store_and_switch_do_not_replace_originals(application, client):
         assert stored_product.supply_path == "unspecified"
         assert db.scalar(select(func.count()).select_from(Product)) == 181
         assert db.scalar(select(func.count()).select_from(Product).where(Product.supply_path != "unspecified")) == 0
+        db.query(SlotAssignment).delete()
         db.query(StudioNote).delete()
         db.query(PlacementEvent).delete()
         db.query(Placement).delete()

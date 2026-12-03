@@ -55,6 +55,10 @@ try{
  assert.match(studioText,/라이선스 미확정/);
  assert.match(studioText,/공개 판매 차단/);
  assert.match(studioText,/0\/7/);
+ assert.match(studioText,/오리지널 대응 상품/);
+ assert.match(studioText,/자동 분석 등록/);
+ assert.match(studioText,/국내 독자 상품/);
+ assert.match(studioText,/실제 의류 편집을 완료로 보지 않습니다/);
  assert.equal(studioText.includes("189,000"),false);
  assert.ok(await studio.locator('input[type="file"]').count()>=7);
  await admin.getByRole("button",{name:"전환",exact:true}).click();

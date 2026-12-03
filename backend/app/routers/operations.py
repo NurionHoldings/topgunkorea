@@ -595,6 +595,16 @@ def staging_readiness(db: Session = Depends(get_db), user: User = Depends(requir
     return {
         "renderApplied": False,
         "paidResourcesCreated": False,
+        "ephemeralDisk": "Render 웹 서비스의 기본 디스크는 재시작과 재배포 때 사진이 사라집니다.",
+        "monthlyEstimateUsd": {
+            "workspaceHobby": 0,
+            "webStarter": 7,
+            "postgresBasic256": 6,
+            "postgresStorage1Gb": 0.30,
+            "persistentDisk1Gb": 0.25,
+            "source": "https://render.com/pricing",
+            "notProvisioned": True,
+        },
         "databaseResponding": True,
         "renderDatabaseCreated": False,
         "previewApiBaseConfigured": False,

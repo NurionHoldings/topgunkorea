@@ -6,8 +6,8 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.korea_store import adapter_status, quarantine, save_derived, save_product_original, write_metadata
-from app.models import Collection, DomesticProduct, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, StudioNote, User
+from app.korea_store import ROOT, adapter_status, quarantine, save_derived, save_product_original, write_metadata
+from app.models import CatalogSlot, Collection, DomesticProduct, IdentityLock, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, SlotAssignment, StudioNote, User
 from app.security import audit, get_db, require_user
 from app.studio_classify import families, propose_collections
 from app.studio_edit import prepare
@@ -25,6 +25,8 @@ class DraftIn(BaseModel):
     color: str | None = None
     material: str | None = None
     supplyPath: str = "licensed_manufacture"
+    mode: str = "B"
+    usHandle: str | None = None
 
 
 class DraftPatch(BaseModel):
@@ -92,9 +94,18 @@ def _metadata(item: DomesticProduct) -> None:
 def _create(body: DraftIn, db: Session) -> DomesticProduct:
     if body.supplyPath not in {"licensed_manufacture", "label_application", "oem", "odm"}:
         raise HTTPException(status_code=422, detail="국내 생산 구분이 올바르지 않습니다.")
+    if body.mode not in {"A", "B", "C"}:
+        raise HTTPException(status_code=422, detail="등록 방식은 A, B, C 중 하나여야 합니다.")
     sku = _sku(body.sku)
     if db.scalars(select(DomesticProduct).where(DomesticProduct.sku == sku)).first():
         raise HTTPException(status_code=409, detail="같은 국내 상품 식별번호가 있습니다.")
+    paired = None
+    if body.mode == "A":
+        if not body.usHandle:
+            raise HTTPException(status_code=422, detail="오리지널 대응 등록에는 미국 상품을 선택해야 합니다.")
+        paired = db.scalars(select(Product).where(Product.handle == body.usHandle)).one_or_none()
+        if paired is None:
+            raise HTTPException(status_code=404, detail="미국 오리지널 상품이 없습니다.")
     item = DomesticProduct(
         title=body.title.strip(),
         supply_path=body.supplyPath,
@@ -102,6 +113,8 @@ def _create(body: DraftIn, db: Session) -> DomesticProduct:
         color=body.color,
         material=body.material,
         studio_status="draft",
+        registration_mode=body.mode,
+        paired_product_id=paired.id if paired else None,
         us_price=None,
         images=[],
         source_handle=None,
@@ -109,6 +122,10 @@ def _create(body: DraftIn, db: Session) -> DomesticProduct:
     )
     db.add(item)
     db.flush()
+    if paired is not None:
+        db.add(ProductMatch(us_product_id=paired.id, domestic_product_id=item.id, status="proposed", basis="operator"))
+    if body.mode == "C":
+        db.add(StudioNote(domestic_product_id=item.id, kind="independent", note="미국 본사에 없는 국내 기획 상품 초안입니다.", applied=False))
     _metadata(item)
     return item
 
@@ -118,7 +135,7 @@ def create_draft(body: DraftIn, db: Session = Depends(get_db), user: User = Depe
     item = _create(body, db)
     audit(db, "studio-draft", "허용", "국내 상품 초안만 저장했습니다. 가격과 재고는 만들지 않습니다.", user, after={"sku": item.sku})
     db.commit()
-    return {"id": item.id, "sku": item.sku, "public": False, "salePriceKrw": None, "stock": "unknown"}
+    return {"id": item.id, "sku": item.sku, "mode": item.registration_mode, "public": False, "salePriceKrw": None, "usPriceCopied": False, "imagesCopied": False, "stock": "unknown"}
 
 
 @router.post("/batches")
@@ -375,4 +392,151 @@ def studio_core(db: Session = Depends(get_db), user: User = Depends(require_user
         "learningApplied": False,
         "apis": {"analyze": "미연결", "classify": "미연결", "edit": "미연결", "match": "미연결", "layout": "미연결"},
         "notes": db.scalar(select(func.count()).select_from(StudioNote)) or 0,
+    }
+
+
+class LockIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    productHandle: str
+
+
+class AssignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    slotId: str
+    domesticProductId: str
+    mode: str
+    visibility: str = "private"
+
+
+def _ensure_slots(db: Session) -> int:
+    created = 0
+    wanted = [(f"product:{row.handle}", "product", row.handle) for row in db.scalars(select(Product)).all()]
+    wanted += [(f"collection:{row.handle}", "collection", row.handle) for row in db.scalars(select(Collection)).all()]
+    wanted += [("home:stage", "home", "stage"), ("home:new", "home", "new"), ("home:mosaic", "home", "mosaic")]
+    for slot_id, area, handle in wanted:
+        if db.get(CatalogSlot, slot_id) is None:
+            db.add(CatalogSlot(id=slot_id, area=area, ref_handle=handle))
+            created += 1
+    db.flush()
+    return created
+
+
+@router.post("/slots/sync")
+def sync_slots(db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    created = _ensure_slots(db)
+    total = db.scalar(select(func.count()).select_from(CatalogSlot)) or 0
+    audit(db, "slots", "허용", "배치 위치만 기록했습니다. 공개 홈페이지 파일은 바꾸지 않습니다.", user)
+    db.commit()
+    return {"created": created, "slots": total, "publicCatalogChanged": False}
+
+
+@router.post("/identity-locks")
+def lock_identity(body: LockIn, db: Session = Depends(get_db), user: User = Depends(require_user("sales.read"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    item = IdentityLock(product_id=product.id, handle=product.handle, title=product.title)
+    db.add(item)
+    audit(db, "identity-lock", "허용", "이미 선택된 상품 식별정보를 고정했습니다. 주문은 만들지 않습니다.", user)
+    db.commit()
+    return {"id": item.id, "handle": item.handle, "title": item.title, "orderCreated": False, "payment": False}
+
+
+@router.post("/assignments")
+def assign_slot(body: AssignIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.visibility != "private":
+        audit(db, "slot-assign", "거부", "공개 홈페이지 배치는 시험 승인과 별도로 막혀 있습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="공개 홈페이지에는 시험 상품을 올리지 않습니다.")
+    if body.mode not in MODES:
+        raise HTTPException(status_code=422, detail="노출 방식이 올바르지 않습니다.")
+    _ensure_slots(db)
+    slot = db.get(CatalogSlot, body.slotId)
+    domestic = db.get(DomesticProduct, body.domesticProductId)
+    if slot is None or domestic is None:
+        raise HTTPException(status_code=404, detail="배치 위치 또는 국내 상품이 없습니다.")
+    version = (db.scalar(select(func.max(SlotAssignment.version)).where(SlotAssignment.slot_id == slot.id)) or 0) + 1
+    item = SlotAssignment(slot_id=slot.id, domestic_product_id=domestic.id, mode=body.mode, visibility="private", status="test_draft", version=version)
+    db.add(item)
+    audit(db, "slot-assign", "허용", "비공개 배치 초안만 저장했습니다.", user)
+    db.commit()
+    return {"id": item.id, "visibility": "private", "publicCatalogChanged": False}
+
+
+@router.post("/assignments/{assignment_id}/test-approve")
+def test_approve(assignment_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = db.get(SlotAssignment, assignment_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="배치 초안이 없습니다.")
+    item.status = "test_accepted"
+    item.visibility = "private"
+    audit(db, "slot-assign", "허용", "시험 승인만 기록했습니다. 라이선스와 공개 게시는 열지 않습니다.", user)
+    db.commit()
+    return {"status": "test_accepted", "visibility": "private", "licenseActivated": False, "publicCatalogChanged": False}
+
+
+@router.post("/assignments/{assignment_id}/publish")
+def publish_assignment(assignment_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    audit(db, "slot-assign", "거부", "공개 홈페이지 반영은 보류입니다.", user, after={"id": assignment_id})
+    db.commit()
+    raise HTTPException(status_code=409, detail="공개 홈페이지 반영은 보류입니다.")
+
+
+@router.post("/assignments/{assignment_id}/rollback")
+def rollback_assignment(assignment_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = db.get(SlotAssignment, assignment_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="배치 초안이 없습니다.")
+    version = (db.scalar(select(func.max(SlotAssignment.version)).where(SlotAssignment.slot_id == item.slot_id)) or 0) + 1
+    restored = SlotAssignment(slot_id=item.slot_id, domestic_product_id=None, mode="us_only", visibility="private", status="rolled_back", version=version)
+    db.add(restored)
+    audit(db, "slot-assign", "허용", "배치를 미국 오리지널 유지로 되돌렸습니다. 고정된 상품 식별정보는 바꾸지 않습니다.", user)
+    db.commit()
+    return {"mode": "us_only", "publicCatalogChanged": False}
+
+
+@router.get("/assignments/{assignment_id}/preview")
+def assignment_preview(assignment_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    item = db.get(SlotAssignment, assignment_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="배치 초안이 없습니다.")
+    slot = db.get(CatalogSlot, item.slot_id)
+    domestic = db.get(DomesticProduct, item.domestic_product_id) if item.domestic_product_id else None
+    original = db.scalars(select(Product).where(Product.handle == slot.ref_handle)).one_or_none() if slot and slot.area == "product" else None
+    return {
+        "slotId": item.slot_id,
+        "viewports": ["pc", "mobile"],
+        "before": {"source": "usa-original", "handle": original.handle if original else slot.ref_handle if slot else None},
+        "after": {"source": "korea-draft", "sku": domestic.sku if domestic else None, "visible": False, "salePriceKrw": None, "stock": "unknown"},
+        "publicCatalogChanged": False,
+    }
+
+
+@router.get("/integrity")
+def integrity(domesticProductId: str = "", db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    missing = 0
+    blocked = 0
+    query = select(KoreaAsset)
+    if domesticProductId:
+        query = query.where(KoreaAsset.domestic_product_id == domesticProductId)
+    for asset in db.scalars(query).all():
+        key = asset.storage_key
+        if key.startswith("catalog/") or key.startswith("public/"):
+            blocked += 1
+            continue
+        relative = key.removeprefix("korea/")
+        path = (ROOT / relative).resolve()
+        if ROOT.resolve() not in path.parents or not path.is_file():
+            missing += 1
+    return {"missing": missing, "blocked": blocked, "public": False}
+
+
+@router.get("/edit-quality")
+def edit_quality(user: User = Depends(require_user("production.read"))):
+    return {
+        "clothingEditVerified": False,
+        "reviewedPhotos": 0,
+        "targetPhotos": 35,
+        "categories": ["검은색 항공점퍼", "흰색 티셔츠", "가죽재킷", "자수·패치", "모자", "착용 사진", "라벨"],
+        "reason": "사용 권한이 확인된 실제 의류 사진이 없습니다. 합성 이미지 시험만으로 편집 완료로 보지 않습니다.",
     }
