@@ -1,5 +1,7 @@
 name: ARKAON browser checks
 on:
+  push:
+    branches: [feat/korea-commerce-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,6 +17,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-arkaon-score.mjs
       - run: npm run build
       - run: node scripts/test-arkaon-browser.mjs
       - uses: actions/upload-artifact@v4

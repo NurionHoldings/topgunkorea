@@ -274,6 +274,7 @@ def products(q: str = "", db: Session = Depends(get_db), user: User = Depends(re
         "usAvailability": row.us_availability,
         "domesticSaleStatus": row.domestic_sale_status,
         "domesticStockStatus": row.domestic_stock_status,
+        "supplyPath": row.supply_path,
         "imageStatus": row.image_status,
         "checkedAt": row.checked_at,
     } for row in rows]

@@ -93,6 +93,7 @@ class Product(Base):
     options: Mapped[list] = mapped_column(JSONB, default=list)
     domestic_sale_status: Mapped[str] = mapped_column(String(32), default="pending")
     domestic_stock_status: Mapped[str] = mapped_column(String(32), default="unknown")
+    supply_path: Mapped[str] = mapped_column(String(32), default="unspecified")
     variants: Mapped[list["Variant"]] = relationship(back_populates="product")
 
 

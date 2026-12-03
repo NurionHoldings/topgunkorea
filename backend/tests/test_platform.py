@@ -56,6 +56,7 @@ def test_catalog_matches_source(application):
         assert float(stored.us_price) == raw["price"]
         assert stored.domestic_stock_status == "unknown"
         assert stored.domestic_sale_status == "pending"
+        assert stored.supply_path == "unspecified"
     assert db.scalar(select(func.count()).select_from(Organization).where(Organization.status.in_(["approved", "active"]))) == 0
     assert db.scalar(select(func.count()).select_from(Inventory).where(Inventory.quantity.is_not(None))) == 0
     db.close()

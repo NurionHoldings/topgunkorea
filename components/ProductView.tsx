@@ -87,8 +87,18 @@ export default function ProductView({ product, rate, recommendations }: { produc
         ))}
         <p>{availability}</p>
         <p>국내 재고 미확인</p>
+        <p className="small">국내 공급 방식은 수입 완제품, 라이선스 자체생산, 라벨 부착으로 구분할 예정입니다. 계약 확정 전에는 구매로 연결하지 않습니다.</p>
         <p className="warning">주문 및 결제 기능은 제공하지 않습니다.</p>
-        <ArkaonAlternatives items={recommendations} rate={rate} unavailable={matched ? matched.available===false : product.usAvailability==="sold_out"} />
+        <ArkaonAlternatives
+          product={product}
+          items={recommendations}
+          rate={rate}
+          unavailable={matched ? matched.available === false : product.usAvailability === "sold_out"}
+          selection={{
+            color: product.options.findIndex((option) => option.name === "Color") >= 0 ? selected[product.options.findIndex((option) => option.name === "Color")] || null : null,
+            size: product.options.findIndex((option) => option.name === "Size") >= 0 ? selected[product.options.findIndex((option) => option.name === "Size")] || null : null,
+          }}
+        />
         <dl className="facts">
           {product.id != null ? <><dt>본사 상품 ID</dt><dd>{product.id}</dd></> : null}
           {skus.length ? <><dt>SKU</dt><dd>{skus.join(", ")}</dd></> : null}

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/build-arkaon-index.mjs && next build",
     "start": "next start",
     "catalog:acquire": "node scripts/acquire-official-images.mjs",
     "catalog:audit": "node scripts/audit-catalog.mjs"

@@ -10,3 +10,5 @@ __pycache__/
 backend/.env
 backend/.pgdata/
 backend/backups/
+public/arkaon-index.json
+browser-evidence/
