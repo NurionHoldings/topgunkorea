@@ -1,3 +1,4 @@
+import { alternatives } from "../../../lib/arkaon";
 import { notFound } from "next/navigation";
 import ProductView from "../../../components/ProductView";
 import SiteFrame from "../../../components/SiteFrame";
@@ -22,7 +23,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
     <SiteFrame categories={catalog.categories}>
       <section className="content">
         <p className="small">환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")} ({catalog.rate.source}{catalog.rate.publisher ? ` · ${catalog.rate.publisher}` : ""}). IMF 대표환율은 적용하지 않았습니다.</p>
-        <ProductView product={product} rate={catalog.rate.usdKrw} />
+        <ProductView product={product} rate={catalog.rate.usdKrw} recommendations={alternatives(product,catalog.products)} />
       </section>
     </SiteFrame>
   );
