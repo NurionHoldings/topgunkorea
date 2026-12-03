@@ -1,0 +1,6 @@
+node_modules/
+.next/
+out/
+archive/
+next-env.d.ts
+*.log

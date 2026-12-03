@@ -1,0 +1,22 @@
+{
+  "createdAt": "2026-12-03T04:12:33.005Z",
+  "sampleOnly": false,
+  "settings": {
+    "detail": {
+      "width": 1100,
+      "height": 1400,
+      "quality": 68
+    },
+    "list": {
+      "width": 480,
+      "height": 600,
+      "quality": 62
+    }
+  },
+  "files": 1698,
+  "originalBytes": 913347153,
+  "listBytes": 21227256,
+  "detailBytes": 129146218,
+  "webBytes": 150373474,
+  "samples": []
+}

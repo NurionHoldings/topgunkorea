@@ -15,4 +15,4 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm run build
-      - run: test -f out/index.html && test -f out/partners/index.html && test -f out/admin/index.html
+      - run: test -f out/index.html && test -f out/shop/index.html && test -f out/partners/index.html && test -f out/admin/index.html

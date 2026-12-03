@@ -1,54 +1,192 @@
 import { chromium } from 'playwright';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-const root='https://topgunstore.com';
-const dir='public/catalog/usa';
-await mkdir(dir,{recursive:true});
-const browser=await chromium.launch({headless:true});
-const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:2});
-const manifest=[];
+
+const root = 'https://topgunstore.com';
+const dir = 'public/catalog/usa';
+await mkdir(dir, { recursive: true });
+
+const retryMissing = process.argv.includes('--retry-missing');
+const pauseScale = retryMissing ? 8000 : 2000;
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
+const manifest = retryMissing ? JSON.parse(await readFile(`${dir}/manifest.json`, 'utf8')) : [];
+
+function decodeHandle(slug) {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
+
+function failuresOf(items) {
+  return items.flatMap((item) => {
+    const images = item.images || [];
+    const missing = images.filter((image) => !image.path);
+    const failed = item.status !== 'checked' || images.length === 0 || missing.length > 0;
+    if (!failed) return [];
+    return [{
+      handle: item.handle,
+      url: item.url,
+      title: item.title ?? null,
+      status: item.status,
+      error: item.error ?? null,
+      saved: images.filter((image) => image.path).length,
+      missing: missing.map((image) => ({ source: image.source ?? null, status: image.status ?? 'unavailable' })),
+      checkedAt: item.checkedAt ?? null,
+      note: '원본을 확보하지 못했습니다. 다른 상품 사진이나 생성 이미지로 대체하지 않습니다.',
+    }];
+  });
+}
+
+async function persist() {
+  await writeFile(`${dir}/manifest.json`, JSON.stringify(manifest, null, 2));
+  await writeFile(`${dir}/failures.json`, JSON.stringify(failuresOf(manifest), null, 2));
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function gotoPage(url) {
+  let lastError;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      const status = response?.status() ?? 0;
+      if (![429, 502, 503, 504].includes(status)) return response;
+      lastError = new Error(`HTTP ${status}`);
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt === 4) throw lastError;
+    const pause = attempt * pauseScale;
+    console.log(`retry ${attempt} ${url} after ${pause}ms`);
+    await wait(pause);
+  }
+  throw lastError;
+}
+
+async function requestOk(url, timeout) {
+  let response;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    response = await page.request.get(url, { timeout });
+    if (![429, 502, 503, 504].includes(response.status())) return response;
+    if (attempt === 4) return response;
+    const pause = attempt * pauseScale;
+    console.log(`retry ${attempt} ${url} status ${response.status()} after ${pause}ms`);
+    await wait(pause);
+  }
+  return response;
+}
+
 try {
- await page.goto(root+'/collections/all',{waitUntil:'domcontentloaded'});
- const links=new Set();
- for(let n=1;n<=30;n++){
- await page.goto(root+'/collections/all?page='+n,{waitUntil:'domcontentloaded'});
- const found=await page.locator('a[href*="/products/"]').evaluateAll(es=>es.map(e=>new URL(e.href).pathname.split('/products/').pop()).filter(Boolean));
- let added=0;for(const h of found){if(!links.has(h)){links.add(h);added++}}
- if(!added)break;
- }
- for(const handle of links){
- const url=root+'/products/'+encodeURIComponent(handle);
- try{
- await page.goto(url,{waitUntil:'domcontentloaded'});
- const response=await page.request.get(url+'.js');
- const product=response.ok()?await response.json():null;
- const candidates=product?.images||[];
- const images=[];
- for(const [i,raw] of candidates.entries()){
- const source=new URL(raw,root).href;
- let bytes,ext,method;
- try{
- const r=await page.request.get(source,{timeout:20000});
- const mime=r.headers()['content-type']||'';
- if(!r.ok()||!/^image\/(jpeg|png|webp)/i.test(mime))throw Error('invalid image response');
- bytes=await r.body();if(bytes.length<1024)throw Error('image too small');
- ext=mime.includes('jpeg')?'jpg':mime.includes('webp')?'webp':'png';method='original';
- }catch{
- const filename=new URL(source).pathname.split('/').pop();
- const imgs=page.locator('img');
- for(let j=0;j<await imgs.count();j++){
- const el=imgs.nth(j);
- const match=await el.evaluate((e,f)=>[e.currentSrc,e.src,e.getAttribute('srcset'),e.getAttribute('data-src')].some(s=>s&&s.includes(f)),filename);
- if(!match)continue;
- try{await el.scrollIntoViewIfNeeded();await el.evaluate(e=>e.decode());if(!await el.isVisible())continue;bytes=await el.screenshot({timeout:10000});ext='png';method='capture';break}catch{}
- }
- }
- if(!bytes){images.push({source,status:'unavailable'});continue}
- const hash=createHash('sha256').update(bytes).digest('hex');
- const file=hash+'.'+ext;await writeFile(dir+'/'+file,bytes);
- images.push({source,path:'/catalog/usa/'+file,method,sha256:hash});
- }
- manifest.push({handle,url,title:product?.title??null,images,checkedAt:new Date().toISOString(),status:product?'checked':'metadata-unavailable'});
- }catch(e){manifest.push({handle,url,status:'failed',error:String(e)})}
- }
-}finally{await browser.close();await writeFile(dir+'/manifest.json',JSON.stringify(manifest,null,2))}
+  const links = new Set();
+  if (retryMissing) {
+    for (const item of manifest) {
+      if (item.status !== 'checked') links.add(item.handle);
+    }
+    console.log(`retry missing ${links.size}`);
+    await wait(20000);
+  }
+  for (let n = 1; !retryMissing && n <= 30; n++) {
+    await gotoPage(`${root}/collections/all?page=${n}`);
+    const found = await page.locator('a[href*="/products/"]').evaluateAll((elements) =>
+      elements.map((element) => new URL(element.href).pathname.split('/products/').pop()).filter(Boolean)
+    );
+    let added = 0;
+    for (const slug of found) {
+      const handle = decodeHandle(slug);
+      if (!links.has(handle)) {
+        links.add(handle);
+        added++;
+      }
+    }
+    console.log(`list page ${n}: added ${added}, total ${links.size}`);
+    if (!added) break;
+  }
+
+  let index = 0;
+  for (const handle of links) {
+    index += 1;
+    const url = `${root}/products/${encodeURIComponent(handle)}`;
+    try {
+      await gotoPage(url);
+      const response = await requestOk(`${url}.js`, 20000);
+      const product = response.ok() ? await response.json() : null;
+      const candidates = product?.images || [];
+      const images = [];
+      for (const raw of candidates) {
+        const source = new URL(raw, root).href;
+        let bytes;
+        let ext;
+        let method;
+        try {
+          const imageResponse = await requestOk(source, 20000);
+          const mime = imageResponse.headers()['content-type'] || '';
+          if (!imageResponse.ok() || !/^image\/(jpeg|png|webp)/i.test(mime)) throw new Error('invalid image response');
+          bytes = await imageResponse.body();
+          if (bytes.length < 1024) throw new Error('image too small');
+          ext = mime.includes('jpeg') ? 'jpg' : mime.includes('webp') ? 'webp' : 'png';
+          method = 'original';
+        } catch {
+          const filename = decodeHandle(new URL(source).pathname.split('/').pop() || '');
+          const imgs = page.locator('img');
+          const count = await imgs.count();
+          for (let j = 0; j < count; j++) {
+            const element = imgs.nth(j);
+            const match = await element.evaluate((node, name) =>
+              [node.currentSrc, node.src, node.getAttribute('srcset'), node.getAttribute('data-src')]
+                .some((value) => value && value.includes(name)), filename);
+            if (!match) continue;
+            try {
+              await element.scrollIntoViewIfNeeded();
+              await element.evaluate((node) => node.decode());
+              if (!await element.isVisible()) continue;
+              bytes = await element.screenshot({ timeout: 10000 });
+              ext = 'png';
+              method = 'capture';
+              break;
+            } catch {}
+          }
+        }
+        if (!bytes) {
+          images.push({ source, status: 'unavailable' });
+          continue;
+        }
+        const hash = createHash('sha256').update(bytes).digest('hex');
+        const file = `${hash}.${ext}`;
+        await writeFile(`${dir}/${file}`, bytes);
+        images.push({ source, path: `/catalog/usa/${file}`, method, sha256: hash });
+      }
+      const status = product ? 'checked' : 'metadata-unavailable';
+      const entry = {
+        handle,
+        url,
+        title: product?.title ?? null,
+        images,
+        checkedAt: new Date().toISOString(),
+        status,
+      };
+      const existing = manifest.findIndex((item) => item.handle === handle);
+      if (existing >= 0) manifest[existing] = entry;
+      else manifest.push(entry);
+      const saved = images.filter((image) => image.path).length;
+      console.log(`${index}/${links.size} ${status} ${saved}/${images.length} ${product?.title || handle}`);
+    } catch (error) {
+      const entry = { handle, url, title: null, images: [], status: 'failed', error: String(error), checkedAt: new Date().toISOString() };
+      const existing = manifest.findIndex((item) => item.handle === handle);
+      if (existing >= 0) manifest[existing] = entry;
+      else manifest.push(entry);
+      console.log(`${index}/${links.size} failed ${handle} ${error}`);
+    }
+    await persist();
+    await wait(retryMissing ? 5000 : 300);
+  }
+} finally {
+  await browser.close();
+  await persist();
+  const failed = failuresOf(manifest).length;
+  console.log(`done products ${manifest.length}, failures ${failed}`);
+}
