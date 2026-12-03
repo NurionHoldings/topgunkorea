@@ -1,0 +1,38 @@
+/* Home-only editorial design */
+.flight-home{--gold:#bca579;background:#f5f1e8;color:#202831}
+.flight-home .stage{min-height:clamp(520px,82svh,920px);align-items:center;justify-content:flex-start;background:#151b22;isolation:isolate}
+.flight-home .stage:after{background:linear-gradient(90deg,#0a0f15e8,#0a0f1599 45%,#0a0f1522),linear-gradient(0deg,#0a0f1580,transparent 40%);pointer-events:none}
+.flight-home .stage-copy{text-align:left;padding:80px 8%;width:100%}
+.flight-home .stage h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(64px,11vw,166px);letter-spacing:-.045em;line-height:.9;margin:20px 0;color:#faf5e9}
+.flight-home .stage .eyebrow{color:#e3cba0;letter-spacing:.25em}
+.flight-home .flight-sub{font-family:Georgia,Batang,serif;font-size:clamp(20px,3vw,36px);color:#f4e5c9;margin:0 0 12px}
+.flight-home .flight-ko{color:#f5f1e8;line-height:1.8;margin:0 0 30px}
+.flight-home .pill{border-radius:0;border-color:#d9bd88;background:#151b2255;padding:17px 26px;transition:background .25s,color .25s}
+.flight-home .pill:hover{background:#e3cba0;color:#14191e}
+.flight-home .dept{background:#171e26;color:#f4ecdc;border-block:1px solid #6d604b;gap:20px 36px;padding:28px 5%}
+.flight-home .dept small{color:#d4c19c}
+.flight-home .flight-heading{padding:clamp(48px,7vw,100px) 6% 24px;text-align:center}
+.flight-home .flight-heading .eyebrow,.flight-home .edit-head .eyebrow{color:#78613e;letter-spacing:.23em}
+.flight-home .flight-heading h2,.flight-home .edit-head h2{font-family:Georgia,Batang,serif;font-weight:400;font-size:clamp(38px,6vw,84px);line-height:1.05;color:#202831;margin:12px 0}
+.flight-home .flight-heading p:last-child{color:#555c60;line-height:1.8}
+.flight-home .mosaic{max-width:1600px;margin:auto;padding:0 6%;gap:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(180px,20vw))}
+.flight-home .tile.tall{grid-row:1/span 3;min-height:0}
+.flight-home .tile{min-height:0;background:#242c34}
+.flight-home .tile:after{background:linear-gradient(0deg,#0a0f15d9,transparent 75%)}
+.flight-home .tile img{transition:transform .6s ease}
+.flight-home .tile:hover img{transform:scale(1.035)}
+.flight-home .tile>span{padding:clamp(16px,3vw,36px);font-size:clamp(25px,4vw,54px)}
+.flight-home .tile small{color:#f2d8a8}
+.flight-home .edit{max-width:1600px;margin:auto;padding:clamp(56px,8vw,110px) 6%}
+.flight-home .edit-head{border-top:1px solid #bca579;padding-top:24px;margin-bottom:32px}
+.flight-home .feature-row{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.flight-home .feature-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.flight-home .shop-card{min-width:0;overflow-wrap:anywhere}
+.flight-home .shop-card h3{color:#242c34}
+.flight-home .shot img,.flight-home .shop-card img{background:#fff}
+.flight-home .quiet-grid{gap:18px;margin-top:44px}
+.flight-home .band{background:radial-gradient(ellipse at 50% 0%,#303b46,#11171e 72%);border-top:2px solid #bca579;padding:clamp(65px,10vw,150px) 6%}
+.flight-home .band .eyebrow,.flight-home .band .light{color:#e3cba0}
+.flight-home a:focus-visible{outline:3px solid #b38b42;outline-offset:4px}
+@media(max-width:700px){.flight-home .stage{min-height:580px}.flight-home .stage-copy{padding:48px 7%}.flight-home .stage h1{font-size:clamp(56px,15vw,90px)}.flight-home .stage:after{background:linear-gradient(90deg,#10151dcc,#10151d55),linear-gradient(0deg,#10151daa,transparent)}.flight-home .dept{gap:14px 22px}.flight-home .mosaic{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:8px}.flight-home .tile,.flight-home .tile.tall{grid-row:auto;min-height:190px}.flight-home .tile>span{font-size:clamp(20px,6vw,32px);padding:12px}.flight-home .feature-row{grid-template-columns:1fr}.flight-home .quiet-grid{gap:12px}}
+@media(prefers-reduced-motion:reduce){.flight-home .tile img,.flight-home .pill{transition:none}.flight-home .tile:hover img{transform:none}}
