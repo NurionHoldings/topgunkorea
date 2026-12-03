@@ -1,0 +1,378 @@
+import hashlib
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.korea_store import adapter_status, quarantine, save_derived, save_product_original, write_metadata
+from app.models import Collection, DomesticProduct, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, StudioNote, User
+from app.security import audit, get_db, require_user
+from app.studio_classify import families, propose_collections
+from app.studio_edit import prepare
+
+router = APIRouter(prefix="/api/studio")
+SKU = re.compile(r"KR-[A-Z0-9-]{3,32}")
+SHOTS = {"front", "back", "side", "patch", "material", "label", "worn"}
+MODES = {"us_only", "both", "korea_first", "korea_switch"}
+
+
+class DraftIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str
+    sku: str
+    color: str | None = None
+    material: str | None = None
+    supplyPath: str = "licensed_manufacture"
+
+
+class DraftPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = None
+    color: str | None = None
+    material: str | None = None
+    description: str | None = None
+
+
+class BatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    products: list[DraftIn]
+
+
+class CollectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    handles: list[str]
+
+
+class PairIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    usHandle: str
+
+
+class DecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: str
+
+
+class ModeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str
+    usHandle: str | None = None
+
+
+def _sku(value: str) -> str:
+    sku = value.strip().upper()
+    if not SKU.fullmatch(sku):
+        raise HTTPException(status_code=422, detail="국내 상품 식별번호는 KR-로 시작하는 별도 번호여야 합니다.")
+    return sku
+
+
+def _draft(db: Session, draft_id: str) -> DomesticProduct:
+    item = db.get(DomesticProduct, draft_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="국내 상품 초안이 없습니다.")
+    return item
+
+
+def _metadata(item: DomesticProduct) -> None:
+    if not item.sku:
+        return
+    write_metadata(item.sku, {
+        "sku": item.sku,
+        "title": item.title,
+        "color": item.color,
+        "material": item.material,
+        "salePriceKrw": None,
+        "stock": "unknown",
+        "public": False,
+    })
+
+
+def _create(body: DraftIn, db: Session) -> DomesticProduct:
+    if body.supplyPath not in {"licensed_manufacture", "label_application", "oem", "odm"}:
+        raise HTTPException(status_code=422, detail="국내 생산 구분이 올바르지 않습니다.")
+    sku = _sku(body.sku)
+    if db.scalars(select(DomesticProduct).where(DomesticProduct.sku == sku)).first():
+        raise HTTPException(status_code=409, detail="같은 국내 상품 식별번호가 있습니다.")
+    item = DomesticProduct(
+        title=body.title.strip(),
+        supply_path=body.supplyPath,
+        sku=sku,
+        color=body.color,
+        material=body.material,
+        studio_status="draft",
+        us_price=None,
+        images=[],
+        source_handle=None,
+        sale_price_krw=None,
+    )
+    db.add(item)
+    db.flush()
+    _metadata(item)
+    return item
+
+
+@router.post("/drafts")
+def create_draft(body: DraftIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _create(body, db)
+    audit(db, "studio-draft", "허용", "국내 상품 초안만 저장했습니다. 가격과 재고는 만들지 않습니다.", user, after={"sku": item.sku})
+    db.commit()
+    return {"id": item.id, "sku": item.sku, "public": False, "salePriceKrw": None, "stock": "unknown"}
+
+
+@router.post("/batches")
+def create_batch(body: BatchIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if not body.products or len(body.products) > 20:
+        raise HTTPException(status_code=422, detail="한 번에 1개에서 20개까지 등록합니다.")
+    created = [_create(item, db) for item in body.products]
+    audit(db, "studio-batch", "허용", "여러 국내 상품 초안을 저장했습니다. 공개하지 않습니다.", user, after={"count": len(created)})
+    db.commit()
+    return {"ids": [item.id for item in created], "public": False}
+
+
+@router.patch("/drafts/{draft_id}")
+def update_draft(draft_id: str, body: DraftPatch, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _draft(db, draft_id)
+    if body.title is not None:
+        item.title = body.title.strip()
+    if body.color is not None:
+        item.color = body.color
+    if body.material is not None:
+        item.material = body.material
+    if body.description is not None:
+        item.description = body.description
+    _metadata(item)
+    audit(db, "studio-draft", "허용", "초안 설명을 수정했습니다. 판매가와 재고는 변경하지 않습니다.", user)
+    db.commit()
+    return {"id": item.id, "salePriceKrw": None, "stock": "unknown", "public": False}
+
+
+@router.get("/drafts/{draft_id}")
+def read_draft(draft_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    item = _draft(db, draft_id)
+    present = set(db.scalars(select(KoreaAsset.role).where(KoreaAsset.domestic_product_id == item.id, KoreaAsset.kind == "original")).all())
+    missing = [role for role in ("front", "back", "side", "patch", "material", "label", "worn") if role not in present]
+    return {
+        "id": item.id,
+        "sku": item.sku,
+        "title": item.title,
+        "shots": f"{7 - len(missing)}/7",
+        "missing": missing,
+        "public": False,
+        "license": "미확정",
+        "salePriceKrw": None,
+        "stock": "unknown",
+    }
+
+
+@router.post("/drafts/{draft_id}/photos")
+async def upload_photo(draft_id: str, request: Request, role: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if role not in SHOTS:
+        raise HTTPException(status_code=422, detail="촬영 구분은 정면, 후면, 측면, 패치, 소재, 라벨, 착용 중 하나여야 합니다.")
+    item = _draft(db, draft_id)
+    if not item.sku:
+        raise HTTPException(status_code=422, detail="국내 상품 식별번호를 먼저 저장합니다.")
+    expected = request.headers.get("x-sku")
+    if expected and expected.strip().upper() != item.sku:
+        audit(db, "studio-photo", "거부", "식별번호와 사진의 연결이 달라 저장하지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="식별번호와 사진의 연결이 달라 저장하지 않습니다.")
+    data = await request.body()
+    digest = hashlib.sha256(data).hexdigest() if data else ""
+    other = db.scalars(select(KoreaAsset).where(KoreaAsset.sha256 == digest, KoreaAsset.domestic_product_id != item.id)).first() if digest else None
+    if other is not None:
+        raise HTTPException(status_code=409, detail="다른 국내 상품에 연결된 사진입니다.")
+    try:
+        edited = prepare(data)
+        stored = save_product_original(item.sku, data)
+    except ValueError as exc:
+        key = quarantine(data or b"empty")
+        db.add(StudioNote(domestic_product_id=item.id, kind="edit_failure", note=str(exc), applied=False))
+        audit(db, "studio-photo", "거부", str(exc), user)
+        db.commit()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not edited["colorSampleUnchanged"]:
+        db.add(StudioNote(domestic_product_id=item.id, kind="edit_failure", note="편집 결과가 중심 색을 바꿔 파생 이미지를 폐기합니다.", applied=False))
+        audit(db, "studio-photo", "거부", "색이 바뀌는 편집은 저장하지 않습니다. 원본은 보존합니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="색이 바뀌는 편집은 저장하지 않습니다. 원본은 보존합니다.")
+    name = f"{role}-{stored['sha256'][:12]}.webp"
+    processed = save_derived(item.sku, "processed", name, edited["webp"])
+    thumbnail = save_derived(item.sku, "thumbnails", name, edited["thumbnail"])
+    detail = save_derived(item.sku, "details", name, edited["detail"])
+    if not stored["duplicate"]:
+        db.add(KoreaAsset(domestic_product_id=item.id, role=role, kind="original", sha256=stored["sha256"], storage_key=stored["storageKey"], byte_size=stored["byteSize"], optimized=False))
+    for kind, key, blob in (("processed", processed, edited["webp"]), ("thumbnail", thumbnail, edited["thumbnail"]), ("detail", detail, edited["detail"])):
+        db.add(KoreaAsset(domestic_product_id=item.id, role=role, kind=kind, sha256=hashlib.sha256(blob).hexdigest(), storage_key=key, byte_size=len(blob), optimized=True))
+    audit(db, "studio-photo", "허용", "원본을 보존하고 파생 이미지만 만들었습니다. 공개하지 않습니다.", user, after={"role": role})
+    db.commit()
+    return {
+        "duplicate": stored["duplicate"],
+        "storageKey": stored["storageKey"],
+        "processedKey": processed,
+        "thumbnailKey": thumbnail,
+        "backgroundRemoved": edited["backgroundRemoved"],
+        "backgroundMethod": edited["backgroundMethod"],
+        "colorSampleUnchanged": True,
+        "imageModel": False,
+        "public": False,
+    }
+
+
+@router.post("/drafts/{draft_id}/classify")
+def classify_draft(draft_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _draft(db, draft_id)
+    proposal = propose_collections(item.title, item.color, item.material)
+    db.query(KoreaCollectionLink).filter(KoreaCollectionLink.domestic_product_id == item.id, KoreaCollectionLink.confidence == "proposed").delete()
+    links = []
+    for handle in proposal["handles"]:
+        collection = db.scalars(select(Collection).where(Collection.handle == handle)).one_or_none()
+        if collection is None:
+            continue
+        db.add(KoreaCollectionLink(domestic_product_id=item.id, collection_id=collection.id, confidence="proposed", reason=" ".join(proposal["reasons"])))
+        links.append(handle)
+    audit(db, "studio-classify", "허용", "분류는 상품명 규칙의 제안입니다. 이미지 분류 완료로 기록하지 않습니다.", user)
+    db.commit()
+    return {**proposal, "handles": links, "applied": False, "public": False}
+
+
+@router.post("/drafts/{draft_id}/collections")
+def correct_collections(draft_id: str, body: CollectionIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _draft(db, draft_id)
+    if not body.handles:
+        raise HTTPException(status_code=422, detail="컬렉션을 하나 이상 지정합니다.")
+    db.query(KoreaCollectionLink).filter(KoreaCollectionLink.domestic_product_id == item.id).delete()
+    saved = []
+    for handle in body.handles:
+        collection = db.scalars(select(Collection).where(Collection.handle == handle)).one_or_none()
+        if collection is None:
+            raise HTTPException(status_code=404, detail="컬렉션이 없습니다.")
+        db.add(KoreaCollectionLink(domestic_product_id=item.id, collection_id=collection.id, confidence="operator", reason="운영자가 분류를 수정했습니다."))
+        saved.append(handle)
+    db.add(StudioNote(domestic_product_id=item.id, kind="classification_correction", note=",".join(saved), applied=False))
+    audit(db, "studio-classify", "허용", "운영자 수정은 학습 기록만 남기고 자동 적용하지 않습니다.", user)
+    db.commit()
+    return {"handles": saved, "applied": False, "imageClassificationComplete": False}
+
+
+@router.post("/drafts/{draft_id}/match-proposals")
+def match_proposals(draft_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _draft(db, draft_id)
+    found = families(item.title)
+    proposals = []
+    if found:
+        for product in db.scalars(select(Product).order_by(Product.handle)).all():
+            other = families(f"{product.title} {product.product_type or ''}")
+            if not other or found.isdisjoint(other):
+                continue
+            link = ProductMatch(us_product_id=product.id, domestic_product_id=item.id, status="proposed", basis="catalog-text")
+            db.add(link)
+            db.flush()
+            proposals.append({"id": link.id, "handle": product.handle, "customerVisible": False})
+            if len(proposals) == 4:
+                break
+    independent = not proposals
+    if independent:
+        db.add(StudioNote(domestic_product_id=item.id, kind="independent", note="대응 상품이 없어 독립 상품 초안으로 남습니다.", applied=False))
+    audit(db, "studio-match", "허용", "매칭은 제안입니다. 공개 페이지에 올리지 않습니다.", user)
+    db.commit()
+    return {"proposals": proposals, "independent": independent, "imageModel": False, "customerVisible": False}
+
+
+@router.post("/drafts/{draft_id}/matches")
+def create_typed_match(draft_id: str, body: PairIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _draft(db, draft_id)
+    product = db.scalars(select(Product).where(Product.handle == body.usHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="미국 오리지널 상품이 없습니다.")
+    left = families(item.title)
+    right = families(f"{product.title} {product.product_type or ''}")
+    if left and right and left.isdisjoint(right):
+        audit(db, "studio-match", "거부", "상품 유형이 달라 대체 매칭으로 연결하지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="상품 유형이 달라 대체 매칭으로 연결하지 않습니다.")
+    link = ProductMatch(us_product_id=product.id, domestic_product_id=item.id, status="proposed", basis="operator")
+    db.add(link)
+    db.commit()
+    return {"id": link.id, "status": "proposed", "customerVisible": False}
+
+
+@router.post("/matches/{match_id}/decision")
+def decide_match(match_id: str, body: DecisionIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.decision not in {"accept", "reject"}:
+        raise HTTPException(status_code=422, detail="승인 또는 거절만 기록합니다.")
+    link = db.get(ProductMatch, match_id)
+    if link is None:
+        raise HTTPException(status_code=404, detail="매칭이 없습니다.")
+    link.status = "operator_accepted" if body.decision == "accept" else "rejected"
+    if body.decision == "reject":
+        db.add(StudioNote(domestic_product_id=link.domestic_product_id, kind="match_rejection", note=link.id, applied=False))
+    audit(db, "studio-match", "허용", "운영자 판단은 공개 전환이 아닙니다.", user, after={"decision": body.decision})
+    db.commit()
+    return {"status": link.status, "customerVisible": False, "public": False, "learningApplied": False}
+
+
+@router.get("/drafts/{draft_id}/preview")
+def preview_draft(draft_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    item = _draft(db, draft_id)
+    link = db.scalars(select(ProductMatch).where(ProductMatch.domestic_product_id == item.id)).first()
+    original = db.get(Product, link.us_product_id) if link else None
+    images = db.scalars(select(KoreaAsset).where(KoreaAsset.domestic_product_id == item.id, KoreaAsset.kind == "processed")).all()
+    return {
+        "publicCatalogChanged": False,
+        "viewports": ["pc", "mobile"],
+        "before": {
+            "source": "usa-original",
+            "handle": original.handle if original else None,
+            "title": original.title if original else None,
+            "imageCount": len(original.images or []) if original else 0,
+        },
+        "after": {
+            "source": "korea-draft",
+            "sku": item.sku,
+            "title": item.title,
+            "salePriceKrw": None,
+            "stock": "unknown",
+            "imageCount": len(images),
+            "visible": False,
+        },
+    }
+
+
+@router.post("/drafts/{draft_id}/placements")
+def draft_placement(draft_id: str, body: ModeIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.mode not in MODES:
+        raise HTTPException(status_code=422, detail="노출 방식이 올바르지 않습니다.")
+    item = _draft(db, draft_id)
+    product = None
+    if body.usHandle:
+        product = db.scalars(select(Product).where(Product.handle == body.usHandle)).one_or_none()
+    if product is None:
+        link = db.scalars(select(ProductMatch).where(ProductMatch.domestic_product_id == item.id)).first()
+        product = db.get(Product, link.us_product_id) if link else None
+    if product is None:
+        raise HTTPException(status_code=422, detail="배치할 미국 오리지널 상품이 없습니다.")
+    placed = Placement(us_product_id=product.id, domestic_product_id=item.id, mode=body.mode, status="draft", applied=False)
+    db.add(placed)
+    db.flush()
+    db.add(PlacementEvent(placement_id=placed.id, action="draft", mode=body.mode))
+    audit(db, "studio-placement", "허용", "배치 초안만 만들었습니다.", user)
+    db.commit()
+    return {"id": placed.id, "applied": False, "customerVisible": False}
+
+
+@router.get("/storage")
+def storage(user: User = Depends(require_user("production.read"))):
+    return adapter_status()
+
+
+@router.get("/core")
+def studio_core(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    return {
+        "connected": False,
+        "manualRegistration": True,
+        "learningApplied": False,
+        "apis": {"analyze": "미연결", "classify": "미연결", "edit": "미연결", "match": "미연결", "layout": "미연결"},
+        "notes": db.scalar(select(func.count()).select_from(StudioNote)) or 0,
+    }

@@ -378,6 +378,10 @@ class DomesticProduct(Base):
     quality_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sale_price_krw: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    sku: Mapped[str | None] = mapped_column(String(40), nullable=True, unique=True)
+    color: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    studio_status: Mapped[str] = mapped_column(String(32), default="draft")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -410,6 +414,7 @@ class KoreaAsset(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     domestic_product_id: Mapped[str | None] = mapped_column(ForeignKey("domestic_products.id"), nullable=True)
     role: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(32), default="original")
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     storage_key: Mapped[str] = mapped_column(String(300))
     byte_size: Mapped[int] = mapped_column(Integer)
@@ -447,4 +452,15 @@ class PlacementEvent(Base):
     placement_id: Mapped[str] = mapped_column(ForeignKey("placements.id"), index=True)
     action: Mapped[str] = mapped_column(String(32))
     mode: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class StudioNote(Base):
+    __tablename__ = "studio_notes"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    domestic_product_id: Mapped[str] = mapped_column(ForeignKey("domestic_products.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(40))
+    note: Mapped[str] = mapped_column(Text)
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

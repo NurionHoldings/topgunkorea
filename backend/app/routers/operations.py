@@ -667,6 +667,13 @@ def create_match(body: MatchIn, db: Session = Depends(get_db), user: User = Depe
     domestic = db.get(DomesticProduct, body.domesticProductId)
     if product is None or domestic is None:
         raise HTTPException(status_code=404, detail="연결할 상품이 없습니다.")
+    from app.studio_classify import families
+    left = families(domestic.title)
+    right = families(f"{product.title} {product.product_type or ''}")
+    if left and right and left.isdisjoint(right):
+        audit(db, "match", "거부", "상품 유형이 달라 대체 매칭으로 연결하지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="상품 유형이 달라 대체 매칭으로 연결하지 않습니다.")
     item = ProductMatch(us_product_id=product.id, domestic_product_id=domestic.id, status="proposed", basis=body.basis)
     db.add(item)
     audit(db, "match", "허용", "대응 상품 제안만 기록했습니다. 고객 화면에는 올리지 않습니다.", user)

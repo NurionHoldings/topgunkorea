@@ -36,6 +36,7 @@ from app.models import (
     RecoveryCode,
     SalesCheck,
     SimilarityFailure,
+    StudioNote,
     User,
     Variant,
     Warehouse,
@@ -73,6 +74,7 @@ ORDER = [
     KoreaCollectionLink,
     Placement,
     PlacementEvent,
+    StudioNote,
     AuditEvent,
 ]
 

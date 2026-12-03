@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { distributionRoles, requestMutation, type Permission, type RoleId } from "../lib/access";
+import ProductStudio from "./ProductStudio";
 import { formatKrw, formatUsd, usStockLabel } from "../lib/format";
 
 type ProductRow = {
@@ -268,6 +269,7 @@ export default function AdminConsole({
           ["label", "라벨"],
           ["arkaon", "아르카온"],
           ["switch", "전환"],
+          ["studio", "스튜디오"],
           ["audit", "감사기록"],
         ].map(([id, label]) => (
           <button type="button" key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>{label}</button>
@@ -398,6 +400,8 @@ export default function AdminConsole({
           <button type="button" onClick={() => refuse("상품 전환", "/api/placements/none/apply")}>공개 전환 시도</button>
         </div>
       ) : null}
+
+      {panel === "studio" ? <ProductStudio apiBase={apiBase} token={token} onNotice={(message) => remember("studio", "거부", message)} /> : null}
 
       {panel === "audit" ? (
         <div className="table-wrap">

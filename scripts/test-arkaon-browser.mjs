@@ -49,6 +49,14 @@ try{
  assert.match(await admin.locator(".facts").innerText(),/생산 지시를 내리지 않습니다/);
  await admin.getByRole("button",{name:"라벨",exact:true}).click();
  assert.match(await admin.locator(".facts").innerText(),/승인 없이/);
+ await admin.getByRole("button",{name:"스튜디오"}).click();
+ const studio=admin.locator(".studio");
+ const studioText=await studio.innerText();
+ assert.match(studioText,/라이선스 미확정/);
+ assert.match(studioText,/공개 판매 차단/);
+ assert.match(studioText,/0\/7/);
+ assert.equal(studioText.includes("189,000"),false);
+ assert.ok(await studio.locator('input[type="file"]').count()>=7);
  await admin.getByRole("button",{name:"전환",exact:true}).click();
  assert.match(await admin.locator(".facts").innerText(),/미국 오리지널을 유지합니다/);
  await admin.getByRole("button",{name:"아르카온"}).click();
