@@ -37,6 +37,7 @@ try{
  const detail=await page.locator("main").innerText();
  assert.match(detail,/승인된 국내 라이선스 대응 상품이 없습니다/);
  assert.equal(detail.includes("189,000"),false);
+ assert.equal(detail.includes("52,000,000"),false);
  assert.equal(detail.includes("1~3일"),false);
  await panel.screenshot({path:"browser-evidence/recommendations.png"});
  assert.match(text,/75%/);
@@ -65,6 +66,14 @@ try{
  assert.match(studioText,/자동 매칭과 자동 배치를 멈춥니다/);
  assert.equal(studioText.includes("189,000"),false);
  assert.ok(await studio.locator('input[type="file"]').count()>=7);
+ await admin.getByRole("button",{name:"사업 운영"}).click();
+ const business=admin.locator(".facts.wide");
+ assert.match(await business.innerText(),/검토 필요/);
+ assert.match(await business.innerText(),/정확도는 표시하지 않습니다/);
+ assert.match(await business.innerText(),/계산 결과 미확인/);
+ await business.getByRole("button",{name:"가상 예시"}).click();
+ assert.match(await business.innerText(),/실제 수익 예측이 아닙니다/);
+ await business.screenshot({path:"browser-evidence/business-virtual.png"});
  await admin.getByRole("button",{name:"비공개 배치"}).click();
  const layout=admin.locator(".facts.wide");
  assert.match(await layout.innerText(),/미국 오리지널만/);

@@ -125,6 +125,9 @@ td small{display:block;color:#777}
 .role-grid article{background:#fff;border:1px solid #eee;padding:22px}
 .role-grid h3{margin:8px 0}
 .facts.wide{display:block;line-height:1.8}
+.review-board{max-height:420px;overflow:auto;border:1px solid #d8d8d8;padding:8px}
+.review-board p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.review-board img{width:64px;height:64px;object-fit:cover}
 .finder{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;margin-bottom:12px;max-width:280px}
 @media(max-width:900px){
   .nav{flex-direction:row}

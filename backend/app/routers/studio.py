@@ -38,6 +38,13 @@ class DraftPatch(BaseModel):
     description: str | None = None
 
 
+class TypeDecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    productId: str
+    decision: str
+    note: str = ""
+
+
 class JudgmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     otherHandle: str
@@ -312,12 +319,27 @@ def index_match(draft_id: str, db: Session = Depends(get_db), user: User = Depen
     if asset is None:
         raise HTTPException(status_code=422, detail="정면 사진이 없으면 인덱스와 비교하지 않습니다.")
     path = ROOT / asset.storage_key.removeprefix("korea/")
-    result = match_image(item.title, path.read_bytes())
+    result = dict(match_image(item.title, path.read_bytes()))
+    photos = db.scalars(select(KoreaAsset).where(KoreaAsset.domestic_product_id == item.id)).all()
+    result["imageTypeChecked"] = False
+    result["imageTypeAgreement"] = "미확인" if len(photos) > 1 else "비교할 사진이 한 장입니다."
     if not result["visionModelExecuted"]:
         db.add(StudioNote(domestic_product_id=item.id, kind="analysis_failure", note=result["reason"], applied=False))
     audit(db, "studio-index", "허용" if result["visionModelExecuted"] else "거부", result["reason"], user)
     db.commit()
     return result
+
+
+@router.post("/type-decisions")
+def type_decision(body: TypeDecisionIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.decision not in {"approve", "edit", "hold", "reject"}:
+        raise HTTPException(status_code=422, detail="승인, 수정, 보류, 거절만 기록합니다.")
+    product = db.scalars(select(Product).where(Product.handle == body.productId)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    audit(db, "type-review", "허용", body.note or "유형 검토를 기록했습니다.", user, after={"productId": product.handle, "decision": body.decision, "appliedToRecommender": False})
+    db.commit()
+    return {"recorded": True, "appliedToRecommender": False, "accuracy": None, "catalogChanged": False}
 
 
 @router.post("/drafts/{draft_id}/judgments")

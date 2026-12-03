@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { distributionRoles, requestMutation, type Permission, type RoleId } from "../lib/access";
+import BusinessDesk from "./BusinessDesk";
 import ProductStudio from "./ProductStudio";
 import { formatKrw, formatUsd, usStockLabel } from "../lib/format";
 
@@ -38,7 +39,7 @@ export default function AdminConsole({
   generatedAt: string;
 }) {
   const [panel, setPanel] = useState("products");
-  const [layoutMode, setLayoutMode] = useState("us_only");
+  const [layoutMode, setLayoutMode] = useState("both");
   const [query, setQuery] = useState("");
   const [apiBase, setApiBase] = useState(process.env.NEXT_PUBLIC_API_BASE || "");
   const [email, setEmail] = useState("");
@@ -272,6 +273,7 @@ export default function AdminConsole({
           ["switch", "전환"],
           ["studio", "스튜디오"],
           ["layout", "비공개 배치"],
+          ["business", "사업 운영"],
           ["audit", "감사기록"],
         ].map(([id, label]) => (
           <button type="button" key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>{label}</button>
@@ -405,7 +407,7 @@ export default function AdminConsole({
 
       {panel === "layout" ? (
         <div className="facts wide">
-          <p>배치 위치는 홈 3곳, 컬렉션 49곳, 상품 181곳입니다. 이 화면은 비공개 시뮬레이션이며 공개 홈페이지를 바꾸지 않습니다.</p>
+          <p>배치 위치는 홈 3곳, 컬렉션 49곳, 상품 181곳입니다. 비공개 시험의 검토 기본값은 동시 노출입니다. 공개 홈페이지를 바꾸지 않습니다.</p>
           <p>
             {([["us_only", "미국 오리지널만"], ["both", "동시 노출"], ["korea_first", "국내 우선"], ["korea_switch", "국내 전환"]] as const).map(([mode, label]) => (
               <button type="button" key={mode} onClick={() => setLayoutMode(mode)}>{label}</button>
@@ -419,6 +421,8 @@ export default function AdminConsole({
           )}
         </div>
       ) : null}
+
+      {panel === "business" ? <BusinessDesk apiBase={apiBase} token={token} onNotice={(message) => remember("business", "거부", message)} /> : null}
 
       {panel === "studio" ? <ProductStudio apiBase={apiBase} token={token} onNotice={(message, result = "거부") => remember("studio", result, message)} /> : null}
 
