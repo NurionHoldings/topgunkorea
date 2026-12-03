@@ -29,6 +29,10 @@ const withoutHash = { ...source, imageHash: null };
 const fromPool = rankAlternatives(withoutHash, [source, close, approved], { color: "Olive", size: "M" });
 assert.equal(fromPool[0].handle, "stocked");
 assert.equal(ranked[0].handle, "stocked");
+assert.equal(ranked[0].band, "same-design-candidate");
+assert.equal(ranked[0].identityConfirmed, false);
+assert.equal(ranked[0].designRightsConfirmed, false);
+assert.equal(ranked.find((item) => item.handle === "cwu").band, "priority");
 assert.equal(ranked[0].reason.startsWith("디자인 이미지 유사"), true);
 assert.equal(ranked.find((item) => item.handle === "cwu").purchasable, false);
 assert.equal(ranked.find((item) => item.handle === "stocked").purchasable, true);
@@ -43,6 +47,7 @@ assert.ok(live.every((item) => item.purchasable === false && item.domesticStock 
 const before = { ...WEIGHTS };
 assert.equal(applyLearning({ operatorApproved: false }).applied, false);
 assert.equal(applyLearning({ operatorApproved: true, verified: true, changesPrice: true }).applied, false);
+assert.equal(applyLearning({ operatorApproved: true, verified: true, changesLicense: true }).applied, false);
 assert.equal(applyLearning({ operatorApproved: true, verified: true }).applied, false);
 assert.deepEqual(WEIGHTS, before);
 console.log("arkaon score checks passed");

@@ -43,8 +43,8 @@ def audit(db: Session, action: str, result: str, reason: str, user: User | None 
 
 
 PERMISSIONS = {
-    "operator": {"catalog.read", "sale.approve", "inventory.read", "inventory.write", "rate.read", "rate.write", "org.approve", "org.read", "audit.read"},
-    "staff": {"catalog.read", "inventory.read", "rate.read", "org.read", "audit.read"},
+    "operator": {"catalog.read", "sale.approve", "inventory.read", "inventory.write", "rate.read", "rate.write", "org.approve", "org.read", "audit.read", "license.read", "license.write", "production.read", "production.write", "label.read", "label.write", "sales.read", "sales.write", "arkaon.read", "arkaon.write"},
+    "staff": {"catalog.read", "inventory.read", "rate.read", "org.read", "audit.read", "license.read", "production.read", "label.read", "sales.read", "arkaon.read"},
     "regional": {"catalog.read", "inventory.read", "inventory.write", "audit.read", "org.read"},
     "dealer": {"catalog.read", "inventory.read", "org.read"},
     "vendor": {"catalog.read", "org.read"},

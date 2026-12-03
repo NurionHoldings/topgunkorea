@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { toCandidate } from "../lib/arkaon-score.mjs";
+import { VISION, toCandidate } from "../lib/arkaon-score.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const catalog = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8"));
@@ -25,4 +25,4 @@ for (const product of catalog.products) {
   candidate.supplyPath = "unspecified";
   index.push(candidate);
 }
-writeFileSync(new URL("../public/arkaon-index.json", import.meta.url), JSON.stringify(index));
+writeFileSync(new URL("../public/arkaon-index.json", import.meta.url), JSON.stringify({ vision: VISION, products: index }));

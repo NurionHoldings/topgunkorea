@@ -20,7 +20,7 @@ export default function Admin() {
       <section className="page-intro">
         <p className="eyebrow">OPERATIONS PREVIEW</p>
         <h1>통합 운영</h1>
-        <p>아세아홀딩스 통합 운영 화면입니다. 서버 주소를 입력해 로그인한 운영자의 변경만 저장되며, 미리보기에는 API 주소가 들어 있지 않습니다.</p>
+        <p>아세아홀딩스 통합 운영 화면입니다. 서버 주소를 입력해 로그인한 운영자의 변경만 저장되며, 미리보기에는 API 주소가 들어 있지 않습니다. 라이선스 권한, 생산 지시, 라벨 적용, 결제는 확정 전에 실행되지 않습니다.</p>
       </section>
       <AdminConsole products={products} categories={catalog.categories} rate={catalog.rate} generatedAt={catalog.generatedAt} />
     </SiteFrame>

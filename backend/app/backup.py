@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -7,17 +7,28 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import (
+    ArkaonEvent,
+    ArkaonProposal,
     AuditEvent,
     Collection,
     Contract,
+    DesignCandidate,
     ExchangeRate,
     Inventory,
     InventoryMovement,
+    LabelAsset,
+    LabelUse,
+    LicenseContract,
+    LicenseGrant,
+    Manufacturer,
     Organization,
     PriceHistory,
     Product,
     ProductCollection,
+    ProductionPlan,
     RecoveryCode,
+    SalesCheck,
+    SimilarityFailure,
     User,
     Variant,
     Warehouse,
@@ -37,6 +48,17 @@ ORDER = [
     Inventory,
     InventoryMovement,
     RecoveryCode,
+    LicenseContract,
+    LicenseGrant,
+    DesignCandidate,
+    Manufacturer,
+    ProductionPlan,
+    LabelAsset,
+    LabelUse,
+    SalesCheck,
+    ArkaonEvent,
+    ArkaonProposal,
+    SimilarityFailure,
     AuditEvent,
 ]
 
@@ -55,6 +77,8 @@ def _load(column, value):
     name = column.type.__class__.__name__
     if name == "DateTime":
         return datetime.fromisoformat(value)
+    if name == "Date":
+        return date.fromisoformat(value)
     if name == "Numeric":
         return Decimal(value)
     return value

@@ -8,6 +8,7 @@ from app.bootstrap import ensure_operator
 from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.routers.api import router
+from app.routers.operations import router as operations_router
 from app.security import set_factory
 
 
@@ -49,9 +50,10 @@ def create_app() -> FastAPI:
         allow_origins=settings.origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Requested-With"],
     )
     app.include_router(router)
+    app.include_router(operations_router)
     return app
 
 

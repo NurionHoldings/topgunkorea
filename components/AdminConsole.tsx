@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { distributionRoles, requestMutation, type Permission, type RoleId } from "../lib/access";
 import { formatKrw, formatUsd, usStockLabel } from "../lib/format";
 
@@ -49,6 +49,7 @@ export default function AdminConsole({
   const [mfaSecret, setMfaSecret] = useState("");
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
   const [serverRole, setServerRole] = useState<string | null>(null);
+  const [ops, setOps] = useState({ licenses: 0, plans: 0, labels: 0, selectionRate: null as number | null });
   const [notice, setNotice] = useState("서버에 로그인하기 전에는 데이터가 변경되지 않습니다.");
   const [audit, setAudit] = useState<AuditLine[]>([{
     at: generatedAt,
@@ -157,6 +158,39 @@ export default function AdminConsole({
     }
   }
 
+  useEffect(() => {
+    if (!token || !apiBase.trim() || !["license", "production", "label", "arkaon"].includes(panel)) return;
+    const base = apiBase.replace(/\/$/, "");
+    const headers = apiHeaders();
+    Promise.all([
+      fetch(`${base}/api/licenses`, { headers }).then((response) => (response.ok ? response.json() : [])),
+      fetch(`${base}/api/production-plans`, { headers }).then((response) => (response.ok ? response.json() : [])),
+      fetch(`${base}/api/labels`, { headers }).then((response) => (response.ok ? response.json() : [])),
+      fetch(`${base}/api/arkaon/metrics`, { headers }).then((response) => (response.ok ? response.json() : null)),
+    ]).then(([licenses, plans, labels, metrics]) => {
+      setOps({
+        licenses: Array.isArray(licenses) ? licenses.length : 0,
+        plans: Array.isArray(plans) ? plans.length : 0,
+        labels: Array.isArray(labels) ? labels.length : 0,
+        selectionRate: metrics && typeof metrics.selectionRate === "number" ? metrics.selectionRate : null,
+      });
+    }).catch(() => undefined);
+  }, [panel, token, apiBase]);
+
+  async function refuse(action: string, path: string) {
+    if (!apiBase.trim() || !token) {
+      remember(action, "거부", "API에 연결하지 못했습니다. 데이터는 변경되지 않았습니다.");
+      return;
+    }
+    try {
+      const response = await fetch(`${apiBase.replace(/\/$/, "")}${path}`, { method: "POST", headers: apiHeaders(true), body: "{}" });
+      const payload = await response.json().catch(() => ({}));
+      remember(action, response.ok ? "허용" : "거부", response.ok ? "서버가 응답했습니다." : serverMessage(payload));
+    } catch {
+      remember(action, "거부", "API에 연결하지 못했습니다. 데이터는 변경되지 않았습니다.");
+    }
+  }
+
   async function act(action: string, permission: Permission) {
     if (!apiBase.trim() || !token) {
       const result = requestMutation("operator", action, permission);
@@ -229,6 +263,10 @@ export default function AdminConsole({
           ["collections", "컬렉션"],
           ["prices", "가격·환율"],
           ["orgs", "유통조직"],
+          ["license", "라이선스"],
+          ["production", "생산"],
+          ["label", "라벨"],
+          ["arkaon", "아르카온"],
           ["audit", "감사기록"],
         ].map(([id, label]) => (
           <button type="button" key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>{label}</button>
@@ -313,6 +351,41 @@ export default function AdminConsole({
             <p>승인된 조직 0곳</p>
             <p>계약 조건은 운영자 승인 전 확정하지 않습니다.</p>
           </article>
+        </div>
+      ) : null}
+
+      {panel === "license" ? (
+        <div className="facts wide">
+          <p>라이선스 계약 {ops.licenses}건. 상표 사용, 자체생산, OEM, ODM, 라벨 부착, 판매지역, 판매채널은 각각 미확정으로 기록됩니다.</p>
+          <p>시작일, 종료일, 승인권자, 증빙자료가 독립 검증되기 전에는 권한을 활성화하지 않습니다.</p>
+          <button type="button" onClick={() => refuse("라이선스 활성화", "/api/licenses/activation")}>권한 활성화 시도</button>
+        </div>
+      ) : null}
+
+      {panel === "production" ? (
+        <div className="facts wide">
+          <p>생산 계획 {ops.plans}건. 수입 완제품, 라이선스 자체생산, 라벨 부착 계획을 나눠 기록합니다.</p>
+          <p>절차는 상품기획, 샘플, 품질검사, 본사 승인, 생산 승인 순서로 남깁니다. 제조원가와 생산수량은 확인된 값만 입력합니다.</p>
+          <p>계약 권한이 확인되기 전에는 생산 지시를 내리지 않습니다.</p>
+          <button type="button" onClick={() => refuse("생산 지시", "/api/production-orders")}>생산 지시 시도</button>
+        </div>
+      ) : null}
+
+      {panel === "label" ? (
+        <div className="facts wide">
+          <p>라벨 버전 {ops.labels}건. 로고와 라벨은 버전만 구분하며, 도안은 승인 없이 등록하지 않습니다.</p>
+          <p>규격, 부착 위치, 제조국, 품질표시는 미적용 상태로만 기록합니다.</p>
+          <button type="button" onClick={() => refuse("라벨 적용", "/api/labels/apply")}>라벨 적용 시도</button>
+        </div>
+      ) : null}
+
+      {panel === "arkaon" ? (
+        <div className="facts wide">
+          <p>이미지 비교는 대표 이미지를 9×8 회색조로 줄인 64비트 차이로 계산합니다. 75% 이상만 최대 4개 추천하며, 높은 유사도가 동일 상품이나 디자인 사용권을 증명하지는 않습니다.</p>
+          <p>추천 선택률 {ops.selectionRate == null ? "미집계" : `${Math.round(ops.selectionRate * 100)}%`} · 품절 판매 기회손실은 수요가 집계되기 전에는 계산하지 않습니다.</p>
+          <p>아르카온 본체는 연결되어 있지 않습니다. 학습안은 검증 전에 추천 기준, 가격, 재고, 라이선스 권한을 바꾸지 않습니다.</p>
+          <button type="button" onClick={() => refuse("학습 반영", "/api/arkaon/apply")}>학습 반영 시도</button>
+          <button type="button" onClick={() => refuse("결제", "/api/sales/checkout")}>결제 시도</button>
         </div>
       ) : null}
 

@@ -8,7 +8,8 @@ import type { CatalogProduct } from "../../../lib/types";
 
 function recommendationPool(products: CatalogProduct[]) {
   try {
-    return JSON.parse(readFileSync("public/arkaon-index.json", "utf8")) as CatalogProduct[];
+    const parsed = JSON.parse(readFileSync("public/arkaon-index.json", "utf8"));
+    return (Array.isArray(parsed) ? parsed : parsed.products) as CatalogProduct[];
   } catch {
     return products;
   }

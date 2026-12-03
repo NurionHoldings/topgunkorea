@@ -1,0 +1,515 @@
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import (
+    ArkaonEvent,
+    ArkaonProposal,
+    DesignCandidate,
+    Inventory,
+    LabelAsset,
+    LabelUse,
+    LicenseContract,
+    LicenseGrant,
+    Manufacturer,
+    Product,
+    ProductionPlan,
+    SalesCheck,
+    SimilarityFailure,
+    User,
+)
+from app.rights import CAPABILITIES, license_allows
+from app.security import audit, get_db, require_user
+
+router = APIRouter(prefix="/api")
+
+SUPPLY_PATHS = {"finished_import", "licensed_manufacture", "label_application"}
+STAGES = {"idea", "sample", "quality", "hq_review", "production_review"}
+EVENT_KINDS = {"impression", "select", "reject", "cart", "order", "payment"}
+VISION = {
+    "method": "dhash-64",
+    "basis": "대표 목록 이미지를 9×8로 맞춘 뒤 회색조로 바꾸고, 각 칸을 오른쪽 칸과 비교한 64비트입니다.",
+    "threshold": 0.75,
+    "limit": 4,
+    "secondary": {"design": 30, "size": 25, "color": 15, "price": 20, "material": 10},
+    "bands": [
+        {"from": 0.95, "label": "동일 또는 매우 유사한 디자인 후보"},
+        {"from": 0.85, "label": "우선 추천 후보"},
+        {"from": 0.75, "label": "일반 유사상품 후보"},
+    ],
+    "identityProof": False,
+    "designRightsProof": False,
+    "body": {
+        "connected": False,
+        "auth": "Bearer 세션만 사용합니다. 아르카온 본체용 비밀키는 저장소에 두지 않습니다.",
+        "writes": "본체 응답만으로 추천 기준, 가격, 재고, 라이선스 권한을 바꾸지 않습니다.",
+    },
+}
+
+
+class LicenseIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class GrantIn(BaseModel):
+    state: str
+    scope: str | None = None
+    startsOn: str | None = None
+    endsOn: str | None = None
+    approverName: str | None = None
+    evidenceRef: str | None = None
+
+
+class DesignIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    note: str | None = None
+
+
+class ManufacturerIn(BaseModel):
+    legalName: str = Field(min_length=1, max_length=200)
+    country: str | None = None
+
+
+class PlanIn(BaseModel):
+    supplyPath: str
+    designCandidateId: str | None = None
+    productHandle: str | None = None
+    manufacturerId: str | None = None
+    country: str | None = None
+    fabric: str | None = None
+    trims: str | None = None
+    manufacturingCost: float | None = None
+    plannedQuantity: int | None = None
+    stage: str = "idea"
+
+
+class LabelIn(BaseModel):
+    kind: str
+    version: str = Field(min_length=1, max_length=80)
+    artworkRef: str | None = None
+
+
+class LabelPlanIn(BaseModel):
+    spec: str | None = None
+    position: str | None = None
+    originCountry: str | None = None
+    qualityMark: str | None = None
+
+
+class ApplyIn(BaseModel):
+    assetId: str | None = None
+    productHandle: str | None = None
+
+
+class CartIn(BaseModel):
+    productHandle: str
+    color: str | None = None
+    size: str | None = None
+    explicitChoice: bool = False
+
+
+class EventIn(BaseModel):
+    kind: str
+    sourceHandle: str | None = None
+    targetHandle: str | None = None
+    similarity: float | None = None
+
+
+class FailureIn(BaseModel):
+    sourceHandle: str
+    candidateHandle: str
+    similarity: float | None = None
+    note: str = Field(min_length=1)
+
+
+class ProposalIn(BaseModel):
+    summary: str = Field(min_length=1)
+    changesPrice: bool = False
+    changesStock: bool = False
+    changesPayment: bool = False
+    changesLicense: bool = False
+    operatorApproved: bool = False
+    verified: bool = False
+
+
+def grant_view(item: LicenseGrant) -> dict:
+    return {
+        "capability": item.capability,
+        "scope": item.scope,
+        "state": item.state,
+        "startsOn": item.starts_on.isoformat() if item.starts_on else None,
+        "endsOn": item.ends_on.isoformat() if item.ends_on else None,
+        "approverName": item.approver_name,
+        "evidenceRef": item.evidence_ref,
+        "effective": license_allows_one(item),
+    }
+
+
+def license_allows_one(item: LicenseGrant) -> bool:
+    today = datetime.now(timezone.utc).date()
+    start = item.starts_on
+    end = item.ends_on
+    if hasattr(start, "date"):
+        start = start.date()
+    if hasattr(end, "date") and not hasattr(end, "year"):
+        end = end.date()
+    return bool(item.state == "granted" and item.approver_name and item.evidence_ref and start and end and start <= today <= end)
+
+
+def contract_view(db: Session, item: LicenseContract) -> dict:
+    grants = db.scalars(select(LicenseGrant).where(LicenseGrant.contract_id == item.id).order_by(LicenseGrant.capability)).all()
+    return {
+        "id": item.id,
+        "title": item.title,
+        "status": item.status,
+        "startsOn": item.starts_on.isoformat() if item.starts_on else None,
+        "endsOn": item.ends_on.isoformat() if item.ends_on else None,
+        "approverName": item.approver_name,
+        "evidenceRef": item.evidence_ref,
+        "grants": [grant_view(grant) for grant in grants],
+    }
+
+
+def purchasable(db: Session, product: Product) -> bool:
+    if product.domestic_sale_status != "approved" or product.domestic_stock_status != "confirmed":
+        return False
+    quantity = db.scalar(select(func.sum(Inventory.quantity)).where(Inventory.product_id == product.id, Inventory.status == "confirmed"))
+    return bool(quantity and quantity > 0)
+
+
+def record_check(db: Session, product: Product, body: CartIn, result: str, reason: str) -> None:
+    db.add(SalesCheck(
+        product_id=product.id,
+        color=body.color,
+        size=body.size,
+        explicit_choice=body.explicitChoice,
+        domestic_stock_status=product.domestic_stock_status,
+        us_price=product.us_price,
+        domestic_price=None,
+        result=result,
+        reason=reason,
+    ))
+
+
+@router.get("/licenses")
+def licenses(db: Session = Depends(get_db), user: User = Depends(require_user("license.read"))):
+    rows = db.scalars(select(LicenseContract).order_by(LicenseContract.created_at)).all()
+    return [contract_view(db, row) for row in rows]
+
+
+@router.post("/licenses")
+def create_license(body: LicenseIn, db: Session = Depends(get_db), user: User = Depends(require_user("license.write"))):
+    item = LicenseContract(title=body.title.strip(), status="unspecified")
+    db.add(item)
+    db.flush()
+    for capability in CAPABILITIES:
+        db.add(LicenseGrant(contract_id=item.id, capability=capability, state="unconfirmed"))
+    audit(db, "license", "허용", "미확정 권한 구조를 기록했습니다.", user, after={"id": item.id, "status": "unspecified"})
+    db.commit()
+    return contract_view(db, item)
+
+
+@router.post("/licenses/activation")
+def activate_license(db: Session = Depends(get_db), user: User = Depends(require_user("license.write"))):
+    audit(db, "license", "거부", "라이선스 계약과 권한은 독립 검증 전에 활성화하지 않습니다.", user)
+    db.commit()
+    raise HTTPException(status_code=409, detail="라이선스 계약과 권한은 독립 검증 전에 활성화하지 않습니다.")
+
+
+@router.patch("/licenses/{contract_id}/grants/{capability}")
+def update_grant(contract_id: str, capability: str, body: GrantIn, db: Session = Depends(get_db), user: User = Depends(require_user("license.write"))):
+    if capability not in CAPABILITIES:
+        raise HTTPException(status_code=422, detail="권한 항목이 올바르지 않습니다.")
+    grant = db.scalars(select(LicenseGrant).where(LicenseGrant.contract_id == contract_id, LicenseGrant.capability == capability)).one_or_none()
+    if grant is None:
+        raise HTTPException(status_code=404, detail="권한 항목이 없습니다.")
+    if body.state == "granted":
+        audit(db, "license", "거부", "라이선스 권한은 독립 검증 전에 활성화하지 않습니다.", user, after={"capability": capability})
+        db.commit()
+        raise HTTPException(status_code=409, detail="라이선스 권한은 독립 검증 전에 활성화하지 않습니다.")
+    if body.state not in {"unconfirmed", "expired", "revoked"}:
+        raise HTTPException(status_code=422, detail="권한 상태가 올바르지 않습니다.")
+    grant.state = body.state
+    grant.scope = body.scope
+    grant.approver_name = body.approverName
+    grant.evidence_ref = body.evidenceRef
+    audit(db, "license", "허용", "활성 권한이 아닌 상태만 기록했습니다.", user, after={"capability": capability, "state": body.state})
+    db.commit()
+    return grant_view(grant)
+
+
+@router.get("/design-candidates")
+def design_candidates(db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    rows = db.scalars(select(DesignCandidate).order_by(DesignCandidate.created_at)).all()
+    return [{"id": row.id, "title": row.title, "note": row.note, "status": row.status} for row in rows]
+
+
+@router.post("/design-candidates")
+def create_design(body: DesignIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = DesignCandidate(title=body.title.strip(), note=body.note, status="draft")
+    db.add(item)
+    audit(db, "design", "허용", "상품기획 후보를 기록했습니다. 생산 지시는 포함되지 않습니다.", user)
+    db.commit()
+    return {"id": item.id, "status": item.status}
+
+
+@router.post("/manufacturers")
+def create_manufacturer(body: ManufacturerIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = Manufacturer(legal_name=body.legalName.strip(), country=body.country, status="submitted")
+    db.add(item)
+    audit(db, "manufacturer", "허용", "생산업체 후보를 접수 상태로 기록했습니다.", user)
+    db.commit()
+    return {"id": item.id, "status": item.status}
+
+
+@router.get("/production-plans")
+def production_plans(supplyPath: str = "", db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    query = select(ProductionPlan).order_by(ProductionPlan.created_at)
+    if supplyPath:
+        query = query.where(ProductionPlan.supply_path == supplyPath)
+    rows = db.scalars(query).all()
+    return [{
+        "id": row.id,
+        "supplyPath": row.supply_path,
+        "stage": row.stage,
+        "country": row.country,
+        "fabric": row.fabric,
+        "trims": row.trims,
+        "manufacturingCost": float(row.manufacturing_cost) if row.manufacturing_cost is not None else None,
+        "plannedQuantity": row.planned_quantity,
+    } for row in rows]
+
+
+@router.post("/production-plans")
+def create_plan(body: PlanIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.supplyPath not in SUPPLY_PATHS or body.stage not in STAGES:
+        raise HTTPException(status_code=422, detail="공급 구분 또는 절차 단계가 올바르지 않습니다.")
+    product_id = None
+    if body.productHandle:
+        product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+        if product is None:
+            raise HTTPException(status_code=404, detail="상품이 없습니다.")
+        product_id = product.id
+    item = ProductionPlan(
+        design_candidate_id=body.designCandidateId,
+        product_id=product_id,
+        supply_path=body.supplyPath,
+        manufacturer_id=body.manufacturerId,
+        country=body.country,
+        fabric=body.fabric,
+        trims=body.trims,
+        manufacturing_cost=body.manufacturingCost,
+        planned_quantity=body.plannedQuantity,
+        stage=body.stage,
+    )
+    db.add(item)
+    audit(db, "production-plan", "허용", "생산 계획만 기록했습니다. 생산 지시는 내리지 않습니다.", user, after={"supplyPath": body.supplyPath, "stage": body.stage})
+    db.commit()
+    return {"id": item.id, "supplyPath": item.supply_path, "stage": item.stage}
+
+
+@router.post("/production-orders")
+def production_order(db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    reason = "계약 권한이 확인되기 전에는 생산 지시를 내리지 않습니다." if not license_allows(db, "manufacture") else "권한이 있어도 이 단계에서는 실제 생산 지시를 내리지 않습니다."
+    audit(db, "production-order", "거부", reason, user)
+    db.commit()
+    raise HTTPException(status_code=409, detail=reason)
+
+
+@router.get("/labels")
+def labels(db: Session = Depends(get_db), user: User = Depends(require_user("label.read"))):
+    rows = db.scalars(select(LabelAsset).order_by(LabelAsset.created_at)).all()
+    return [{"id": row.id, "kind": row.kind, "version": row.version, "status": row.status, "artworkRef": row.artwork_ref} for row in rows]
+
+
+@router.post("/labels")
+def create_label(body: LabelIn, db: Session = Depends(get_db), user: User = Depends(require_user("label.write"))):
+    if body.kind not in {"logo", "label"}:
+        raise HTTPException(status_code=422, detail="라벨 종류가 올바르지 않습니다.")
+    if body.artworkRef:
+        audit(db, "label", "거부", "라벨 도안은 승인 없이 등록하지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="라벨 도안은 승인 없이 등록하지 않습니다.")
+    item = LabelAsset(kind=body.kind, version=body.version.strip(), status="unapproved", artwork_ref=None)
+    db.add(item)
+    audit(db, "label", "허용", "미승인 버전 칸만 기록했습니다.", user, after={"kind": body.kind, "version": body.version})
+    db.commit()
+    return {"id": item.id, "status": item.status}
+
+
+@router.post("/labels/{asset_id}/plans")
+def plan_label(asset_id: str, body: LabelPlanIn, db: Session = Depends(get_db), user: User = Depends(require_user("label.write"))):
+    asset = db.get(LabelAsset, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="라벨 버전이 없습니다.")
+    item = LabelUse(
+        asset_id=asset.id,
+        spec=body.spec,
+        position=body.position,
+        origin_country=body.originCountry,
+        quality_mark=body.qualityMark,
+        status="not_applied",
+    )
+    db.add(item)
+    audit(db, "label", "허용", "라벨 규격은 미적용 상태로만 기록했습니다.", user, after={"assetId": asset.id, "status": "not_applied"})
+    db.commit()
+    return {"id": item.id, "status": item.status}
+
+
+@router.post("/labels/{asset_id}/approve")
+def approve_label(asset_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("label.write"))):
+    audit(db, "label", "거부", "라벨은 사용 권한 확인 전에 승인하지 않습니다.", user, after={"assetId": asset_id})
+    db.commit()
+    raise HTTPException(status_code=409, detail="라벨은 사용 권한 확인 전에 승인하지 않습니다.")
+
+
+@router.post("/labels/apply")
+def apply_label(body: ApplyIn, db: Session = Depends(get_db), user: User = Depends(require_user("label.write"))):
+    reason = "라벨 사용 권한이 확인되지 않았고 승인된 라벨이 없어 상품에 적용하지 않습니다."
+    audit(db, "label-apply", "거부", reason, user, after={"assetId": body.assetId, "productHandle": body.productHandle})
+    db.commit()
+    raise HTTPException(status_code=409, detail=reason)
+
+
+@router.post("/sales/reconfirm")
+def reconfirm(body: CartIn, db: Session = Depends(get_db), user: User = Depends(require_user("sales.read"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    allowed = purchasable(db, product)
+    reason = "국내 판매 승인과 확인 재고가 있습니다." if allowed else "주문 직전 재고와 국내 판매가격이 확인되지 않았습니다."
+    record_check(db, product, body, "ready" if allowed else "refused", reason)
+    db.commit()
+    return {
+        "handle": product.handle,
+        "purchasable": allowed,
+        "domesticStock": product.domestic_stock_status,
+        "usPrice": float(product.us_price) if product.us_price is not None else None,
+        "domesticPrice": None,
+        "otherChannels": [],
+        "payment": False,
+        "reason": reason,
+    }
+
+
+@router.post("/sales/cart")
+def cart(body: CartIn, db: Session = Depends(get_db), user: User = Depends(require_user("sales.write"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    if not body.explicitChoice:
+        reason = "고객이 상품을 명시적으로 선택하기 전에는 장바구니에 담지 않습니다."
+    elif not purchasable(db, product):
+        reason = "주문 직전 재고와 국내 판매가격이 확인되지 않았습니다."
+    else:
+        reason = "국내 판매가격이 확인되지 않아 장바구니에 연결하지 않습니다."
+    record_check(db, product, body, "refused", reason)
+    audit(db, "cart", "거부", reason, user, after={"handle": product.handle})
+    db.commit()
+    raise HTTPException(status_code=409, detail=reason)
+
+
+@router.post("/sales/checkout")
+def checkout(db: Session = Depends(get_db), user: User = Depends(require_user("sales.write"))):
+    audit(db, "checkout", "거부", "결제와 정산은 보류입니다.", user)
+    db.commit()
+    raise HTTPException(status_code=409, detail="결제와 정산은 보류입니다.")
+
+
+@router.get("/sales/channels")
+def channels(handle: str = "", db: Session = Depends(get_db), user: User = Depends(require_user("sales.read"))):
+    return {"handle": handle, "channels": [], "reason": "등록된 다른 판매처가 없습니다."}
+
+
+@router.get("/arkaon/contract")
+def arkaon_contract(user: User = Depends(require_user("arkaon.read"))):
+    return VISION
+
+
+@router.get("/arkaon/metrics")
+def metrics(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    counts = {kind: db.scalar(select(func.count()).select_from(ArkaonEvent).where(ArkaonEvent.kind == kind)) or 0 for kind in EVENT_KINDS}
+    impressions = counts["impression"]
+    selections = counts["select"]
+    return {
+        **counts,
+        "selectionRate": None if impressions == 0 else selections / impressions,
+        "conversionRate": None if selections == 0 else counts["order"] / selections,
+        "lostSales": None,
+        "lostSalesReason": "품절 수요가 집계되지 않았습니다.",
+        "failures": db.scalar(select(func.count()).select_from(SimilarityFailure)) or 0,
+        "proposals": db.scalar(select(func.count()).select_from(ArkaonProposal)) or 0,
+        "appliedProposals": db.scalar(select(func.count()).select_from(ArkaonProposal).where(ArkaonProposal.applied.is_(True))) or 0,
+    }
+
+
+@router.post("/arkaon/events")
+def create_event(body: EventIn, db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.write"))):
+    if body.kind not in EVENT_KINDS:
+        raise HTTPException(status_code=422, detail="기록 종류가 올바르지 않습니다.")
+    result = "hold" if body.kind == "payment" else "recorded"
+    db.add(ArkaonEvent(
+        kind=body.kind,
+        source_handle=body.sourceHandle,
+        target_handle=body.targetHandle,
+        similarity=body.similarity,
+        result=result,
+    ))
+    audit(db, "arkaon-event", "허용", "추천 행동을 기록했습니다. 가격과 재고는 바꾸지 않습니다.", user, after={"kind": body.kind})
+    db.commit()
+    return {"recorded": True, "applied": False, "result": result}
+
+
+@router.post("/arkaon/failures")
+def create_failure(body: FailureIn, db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.write"))):
+    db.add(SimilarityFailure(
+        source_handle=body.sourceHandle,
+        candidate_handle=body.candidateHandle,
+        similarity=body.similarity,
+        note=body.note.strip(),
+    ))
+    audit(db, "similarity-failure", "허용", "이미지 판단 실패 사례를 기록했습니다.", user)
+    db.commit()
+    return {"recorded": True, "applied": False}
+
+
+@router.post("/arkaon/proposals")
+def create_proposal(body: ProposalIn, db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.write"))):
+    item = ArkaonProposal(
+        summary=body.summary.strip(),
+        changes_price=body.changesPrice,
+        changes_stock=body.changesStock,
+        changes_payment=body.changesPayment,
+        changes_license=body.changesLicense,
+        operator_approved=body.operatorApproved,
+        verified=body.verified,
+        applied=False,
+    )
+    db.add(item)
+    audit(db, "arkaon-proposal", "허용", "추천 개선안을 기록했습니다. 자동 반영하지 않습니다.", user)
+    db.commit()
+    return {"id": item.id, "applied": False}
+
+
+@router.post("/arkaon/apply")
+def apply_learning(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.write"))):
+    audit(db, "arkaon-apply", "거부", "검증과 승인 전에는 추천 기준을 반영하지 않습니다.", user)
+    db.commit()
+    raise HTTPException(status_code=409, detail="검증과 승인 전에는 추천 기준을 반영하지 않습니다.")
+
+
+@router.post("/arkaon/proposals/{proposal_id}/apply")
+def apply_proposal(proposal_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.write"))):
+    item = db.get(ArkaonProposal, proposal_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="개선안이 없습니다.")
+    if item.changes_price or item.changes_stock or item.changes_payment or item.changes_license:
+        reason = "상품가격, 재고, 결제금액, 라이선스 권한은 추천 학습으로 바꾸지 않습니다."
+    else:
+        reason = "검증과 승인 전에는 추천 기준을 반영하지 않습니다."
+    audit(db, "arkaon-apply", "거부", reason, user, after={"id": item.id})
+    db.commit()
+    raise HTTPException(status_code=409, detail=reason)

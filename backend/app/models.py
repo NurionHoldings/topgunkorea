@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -217,3 +217,148 @@ class AuditEvent(Base):
     reason: Mapped[str] = mapped_column(Text)
     before: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     after: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+
+
+class LicenseContract(Base):
+    __tablename__ = "license_contracts"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    title: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(32), default="unspecified", index=True)
+    starts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    ends_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    approver_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    evidence_ref: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class LicenseGrant(Base):
+    __tablename__ = "license_grants"
+    __table_args__ = (UniqueConstraint("contract_id", "capability"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    contract_id: Mapped[str] = mapped_column(ForeignKey("license_contracts.id"), index=True)
+    capability: Mapped[str] = mapped_column(String(32))
+    scope: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    state: Mapped[str] = mapped_column(String(32), default="unconfirmed", index=True)
+    starts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    ends_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    approver_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    evidence_ref: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class DesignCandidate(Base):
+    __tablename__ = "design_candidates"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    title: Mapped[str] = mapped_column(String(200))
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Manufacturer(Base):
+    __tablename__ = "manufacturers"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    legal_name: Mapped[str] = mapped_column(String(200))
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="submitted")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ProductionPlan(Base):
+    __tablename__ = "production_plans"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    design_candidate_id: Mapped[str | None] = mapped_column(ForeignKey("design_candidates.id"), nullable=True)
+    product_id: Mapped[str | None] = mapped_column(ForeignKey("products.id"), nullable=True, index=True)
+    supply_path: Mapped[str] = mapped_column(String(32), index=True)
+    manufacturer_id: Mapped[str | None] = mapped_column(ForeignKey("manufacturers.id"), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    fabric: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    trims: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    manufacturing_cost: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    planned_quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stage: Mapped[str] = mapped_column(String(32), default="idea")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LabelAsset(Base):
+    __tablename__ = "label_assets"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    kind: Mapped[str] = mapped_column(String(32))
+    version: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(32), default="unapproved")
+    artwork_ref: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class LabelUse(Base):
+    __tablename__ = "label_uses"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("label_assets.id"), index=True)
+    product_id: Mapped[str | None] = mapped_column(ForeignKey("products.id"), nullable=True)
+    spec: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    position: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    origin_country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    quality_mark: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="not_applied")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SalesCheck(Base):
+    __tablename__ = "sales_checks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), index=True)
+    color: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    size: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    explicit_choice: Mapped[bool] = mapped_column(Boolean, default=False)
+    domestic_stock_status: Mapped[str] = mapped_column(String(32))
+    us_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    domestic_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    result: Mapped[str] = mapped_column(String(32))
+    reason: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ArkaonEvent(Base):
+    __tablename__ = "arkaon_events"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    kind: Mapped[str] = mapped_column(String(32), index=True)
+    source_handle: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    target_handle: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    similarity: Mapped[float | None] = mapped_column(Numeric(6, 4), nullable=True)
+    result: Mapped[str] = mapped_column(String(32), default="recorded")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ArkaonProposal(Base):
+    __tablename__ = "arkaon_proposals"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    summary: Mapped[str] = mapped_column(Text)
+    changes_price: Mapped[bool] = mapped_column(Boolean, default=False)
+    changes_stock: Mapped[bool] = mapped_column(Boolean, default=False)
+    changes_payment: Mapped[bool] = mapped_column(Boolean, default=False)
+    changes_license: Mapped[bool] = mapped_column(Boolean, default=False)
+    operator_approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SimilarityFailure(Base):
+    __tablename__ = "similarity_failures"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    source_handle: Mapped[str] = mapped_column(String(300))
+    candidate_handle: Mapped[str] = mapped_column(String(300))
+    similarity: Mapped[float | None] = mapped_column(Numeric(6, 4), nullable=True)
+    note: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

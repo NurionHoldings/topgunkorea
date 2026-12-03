@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import AuditEvent, Collection, Contract, ExchangeRate, Inventory, InventoryMovement, Organization, Product, RecoveryCode, Session as LoginSession, User, Warehouse
+from app.rights import license_allows
 from app.security import allowed, audit, get_db, hash_password, hash_token, new_token, require_user, session_expiry, verify_password
 
 router = APIRouter(prefix="/api")
@@ -48,7 +49,11 @@ class StatusIn(BaseModel):
 
 class SaleIn(BaseModel):
     status: str
-    reason: str = Field(min_length=2)
+    reason: str
+
+
+class SupplyIn(BaseModel):
+    supplyPath: str = Field(min_length=2)
 
 
 class RateIn(BaseModel):
@@ -280,6 +285,25 @@ def products(q: str = "", db: Session = Depends(get_db), user: User = Depends(re
     } for row in rows]
 
 
+@router.patch("/products/{handle}/supply-path")
+def supply_path(handle: str, body: SupplyIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.supplyPath not in {"unspecified", "finished_import", "licensed_manufacture", "label_application"}:
+        raise HTTPException(status_code=422, detail="공급 구분이 올바르지 않습니다.")
+    product = db.scalars(select(Product).where(Product.handle == handle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    price = product.us_price
+    images = list(product.images or [])
+    stock = product.domestic_stock_status
+    product.supply_path = body.supplyPath
+    product.us_price = price
+    product.images = images
+    product.domestic_stock_status = stock
+    audit(db, "supply-path", "허용", "공급 구분만 기록했습니다. 가격, 이미지, 재고는 유지됩니다.", user, after={"handle": handle, "supplyPath": body.supplyPath})
+    db.commit()
+    return {"handle": handle, "supplyPath": product.supply_path, "domesticStockStatus": product.domestic_stock_status}
+
+
 @router.patch("/products/{handle}/us-price")
 def reject_us_price(handle: str, db: Session = Depends(get_db), user: User = Depends(require_user("sale.approve"))):
     audit(db, "us-price", "거부", "미국 본사 가격은 변경하지 않습니다.", user, after={"handle": handle})
@@ -294,6 +318,12 @@ def domestic_sale(handle: str, body: SaleIn, db: Session = Depends(get_db), user
     product = db.scalars(select(Product).where(Product.handle == handle)).one_or_none()
     if product is None:
         raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    if body.status == "approved" and product.supply_path in {"licensed_manufacture", "label_application"}:
+        capability = "manufacture" if product.supply_path == "licensed_manufacture" else "label"
+        if not license_allows(db, capability):
+            audit(db, "domestic-sale", "거부", "공급 권한이 확인되기 전에는 이 판매를 승인하지 않습니다.", user, after={"handle": handle})
+            db.commit()
+            raise HTTPException(status_code=409, detail="공급 권한이 확인되기 전에는 이 판매를 승인하지 않습니다.")
     before = product.domestic_sale_status
     product.domestic_sale_status = body.status
     audit(db, "domestic-sale", "허용", body.reason, user, before={"status": before}, after={"handle": handle, "status": body.status})
