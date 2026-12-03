@@ -1,7 +1,7 @@
 name: ARKAON browser checks
 on:
   push:
-    branches: [feat/korea-commerce-foundation]
+    branches: [feat/korea-commerce-foundation, feat/public-security-private-ops]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,7 +21,12 @@ jobs:
       - run: node scripts/test-vision-eval.mjs
       - run: node scripts/test-arkaon-score.mjs
       - run: npm run build
+      - run: node scripts/test-public-build.mjs
       - run: node scripts/test-arkaon-browser.mjs
+      - run: node scripts/build-private-admin.mjs
+      - run: node scripts/test-arkaon-browser.mjs
+        env:
+          BROWSER_MODE: admin
       - uses: actions/upload-artifact@v4
         if: always()
         with:

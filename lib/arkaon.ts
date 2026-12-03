@@ -14,6 +14,11 @@ export function defaultSelection(product: CatalogProduct) {
   };
 }
 
-export function alternatives(source: CatalogProduct, products: CatalogProduct[], selection: { color?: string | null; size?: string | null } = {}) {
-  return rankAlternatives(source, products, selection);
+export function alternatives(
+  source: CatalogProduct,
+  products: CatalogProduct[],
+  selection: { color?: string | null; size?: string | null } = {},
+  scores: Record<string, Record<string, { image: number; form: number | null }>> | null = null,
+) {
+  return rankAlternatives(source, products, selection, scores);
 }

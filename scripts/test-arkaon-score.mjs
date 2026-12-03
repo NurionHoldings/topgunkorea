@@ -46,6 +46,17 @@ const live = rankAlternatives(catalog.products[0], catalog.products, { color: "B
 assert.ok(live.length <= 4);
 assert.ok(live.every((item) => item.purchasable === false && item.domesticStock === "미확인"));
 
+const stripped = [source, close, far, approved].map((item) => ({ ...item, imageHash: null, productFeatures: null }));
+const scores = {
+  ma1: {
+    cwu: { image: ranked.find((item) => item.handle === "cwu").imageSimilarity, form: null },
+    stocked: { image: ranked.find((item) => item.handle === "stocked").imageSimilarity, form: null },
+  },
+};
+const fromScores = rankAlternatives({ ...source, imageHash: null, productFeatures: null }, stripped, { color: "Olive", size: "M" }, scores);
+assert.deepEqual(fromScores.map((item) => item.handle), ranked.map((item) => item.handle));
+assert.equal(fromScores[0].imageSimilarityKind, "dhash");
+
 const before = { ...WEIGHTS };
 assert.equal(applyLearning({ operatorApproved: false }).applied, false);
 assert.equal(applyLearning({ operatorApproved: true, verified: true, changesPrice: true }).applied, false);

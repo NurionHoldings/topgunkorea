@@ -1,4 +1,3 @@
-import Link from "next/link";
 import SiteFrame from "../../components/SiteFrame";
 import { distributionRoles } from "../../lib/access";
 import { getCatalog } from "../../lib/catalog";
@@ -25,7 +24,6 @@ export default function Partners() {
           ))}
         </div>
         <p className="small">계약, 공급조건, 수수료, 정산은 운영자 승인 전 확정하지 않습니다. 신청과 결제 기능은 없습니다.</p>
-        <p><Link className="text-link" href="/admin/">운영 구조 보기</Link></p>
       </section>
     </SiteFrame>
   );
