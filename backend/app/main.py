@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.db import make_engine, make_session_factory
 from app.routers.api import router
 from app.routers.operations import router as operations_router
+from app.routers.payments import router as payments_router
 from app.routers.studio import router as studio_router
 from app.security import set_factory
 
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(router)
     app.include_router(operations_router)
     app.include_router(studio_router)
+    app.include_router(payments_router)
     return app
 
 

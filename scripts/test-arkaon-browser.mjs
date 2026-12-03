@@ -42,6 +42,16 @@ try{
  await panel.screenshot({path:"browser-evidence/recommendations.png"});
  assert.match(text,/75%/);
  assert.match(text,/디자인 사용권/);
+ const orderPage=await browser.newPage({viewport:{width:390,height:844}});
+ await orderPage.goto(`http://127.0.0.1:${port}/order/`);
+ const orderText=await orderPage.locator("main").innerText();
+ assert.match(orderText,/실제 주문, 결제, PG 통신은 발생하지 않습니다/);
+ assert.match(orderText,/상품금액 미확인/);
+ assert.equal(await orderPage.locator("input").count(),0);
+ assert.equal(await orderPage.getByRole("button",{name:"헥토파이낸셜 결제하기"}).isDisabled(),true);
+ await orderPage.setViewportSize({width:1280,height:800});
+ await orderPage.screenshot({path:"browser-evidence/order-desktop.png"});
+ await orderPage.close();
  const admin=await browser.newPage({viewport:{width:390,height:844}});
  await admin.goto(`http://127.0.0.1:${port}/admin/`);
  await admin.getByRole("button",{name:"라이선스"}).click();
