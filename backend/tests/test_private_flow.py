@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image
 from sqlalchemy import select
 
+from app.arkaon_core import commerce_proof
 from app.backup import export_backup, restore_backup
 from app.models import DomesticProduct, IdentityLock, KoreaAsset, KoreaCollectionLink, Product, ProductMatch, SlotAssignment, StudioNote
 from tests.test_platform import auth_headers
@@ -36,6 +37,10 @@ def _cleanup(db, remove_files: bool = False):
     if remove_files:
         for sku in ("KR-FLOW-A", "KR-FLOW-C"):
             shutil.rmtree(ROOT / "products" / sku, ignore_errors=True)
+
+
+def test_health_response_is_not_a_commerce_connection():
+    assert commerce_proof({"status": "ok"}) is False
 
 
 def test_private_flow_keeps_public_catalog_and_core_unconnected(application, client):

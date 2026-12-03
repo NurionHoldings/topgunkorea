@@ -401,7 +401,7 @@ export default function AdminConsole({
         </div>
       ) : null}
 
-      {panel === "studio" ? <ProductStudio apiBase={apiBase} token={token} onNotice={(message) => remember("studio", "거부", message)} /> : null}
+      {panel === "studio" ? <ProductStudio apiBase={apiBase} token={token} onNotice={(message, result = "거부") => remember("studio", result, message)} /> : null}
 
       {panel === "audit" ? (
         <div className="table-wrap">

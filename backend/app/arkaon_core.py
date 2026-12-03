@@ -75,6 +75,70 @@ def discover_core() -> dict:
     }
 
 
+ENGINE = "arkaon-commerce-intelligence"
+VERSION = "v1"
+
+
+def commerce_proof(payload: dict) -> bool:
+    analysis = payload.get("analysis")
+    return bool(
+        payload.get("engine") == ENGINE
+        and payload.get("version") == VERSION
+        and payload.get("requestId")
+        and payload.get("productImplementationHold") is True
+        and isinstance(analysis, dict)
+        and "visionModelExecuted" in payload
+    )
+
+
+def link_commerce() -> dict:
+    settings = get_settings()
+    url = settings.arkaon_core_url.strip().rstrip("/")
+    if not url:
+        return {
+            "connected": False,
+            "requestId": None,
+            "healthIsNotAnalysis": True,
+            "reason": "본체 주소가 없습니다.",
+        }
+    headers = {
+        "X-Platform-Id": settings.arkaon_platform_id,
+        "Authorization": f"Bearer {settings.arkaon_platform_key}",
+        "Content-Type": "application/json",
+    }
+    try:
+        response = httpx.post(
+            f"{url}/v1/commerce/analyze",
+            json={"title": "연결 확인"},
+            headers=headers,
+            timeout=5.0,
+        )
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {
+            "connected": False,
+            "requestId": None,
+            "healthIsNotAnalysis": True,
+            "evidence": {"error": exc.__class__.__name__},
+            "reason": "상품 분석 API에 연결하지 못했습니다.",
+        }
+    request_id = response.headers.get("x-request-id")
+    if payload.get("requestId") != request_id:
+        request_id = None
+    proved = response.status_code == 200 and commerce_proof(payload) and bool(request_id)
+    return {
+        "connected": proved,
+        "engine": payload.get("engine"),
+        "version": payload.get("version"),
+        "requestId": request_id,
+        "visionModelExecuted": payload.get("visionModelExecuted"),
+        "productImplementationHold": payload.get("productImplementationHold"),
+        "healthIsNotAnalysis": True,
+        "status": response.status_code,
+        "reason": "상품 분석 응답의 엔진 버전과 요청 번호를 확인했습니다." if proved else "건강 확인과 다른 상품 분석 응답이 아닙니다.",
+    }
+
+
 def probe_core() -> dict:
     settings = get_settings()
     base = {
@@ -87,22 +151,10 @@ def probe_core() -> dict:
     url = settings.arkaon_core_url.strip()
     if not url:
         return {**base, "connected": False, "evidence": None, "reason": "아르카온 본체 주소가 없습니다."}
-    headers = {"X-Platform-Id": settings.arkaon_platform_id}
-    if settings.arkaon_platform_key:
-        headers["Authorization"] = f"Bearer {settings.arkaon_platform_key}"
-    try:
-        response = httpx.get(f"{url.rstrip('/')}/health", headers=headers, timeout=2.0)
-    except httpx.HTTPError as exc:
-        return {
-            **base,
-            "connected": False,
-            "evidence": {"error": exc.__class__.__name__},
-            "reason": "아르카온 본체에 연결하지 못했습니다.",
-        }
-    connected = response.status_code == 200
+    found = link_commerce()
     return {
         **base,
-        "connected": connected,
-        "evidence": {"status": response.status_code, "body": response.text[:300]},
-        "reason": "본체 건강 확인 응답을 받았습니다." if connected else "본체 건강 확인이 성공 응답이 아닙니다.",
+        "connected": found["connected"],
+        "evidence": found.get("evidence") or {"requestId": found.get("requestId"), "engine": found.get("engine")},
+        "reason": found["reason"],
     }

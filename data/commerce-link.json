@@ -1,0 +1,16 @@
+{
+  "localRun": true,
+  "ciReplayed": false,
+  "command": "uvicorn apf.api:app --host 127.0.0.1 --port 8091",
+  "healthStatus": 200,
+  "healthIsConnection": false,
+  "connected": true,
+  "engine": "arkaon-commerce-intelligence",
+  "version": "v1",
+  "requestId": "b808d378-b787-492f-92da-5ba5768cd884",
+  "visionModelExecuted": false,
+  "productImplementationHold": true,
+  "isolationStatus": 403,
+  "otherPlatformVisible": false,
+  "learningRequestId": "4e4367a7-9352-4c36-8cf4-e76de9ef3cb9"
+}

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.arkaon_core import discover_core, probe_core
+from app.arkaon_core import discover_core, link_commerce, probe_core
 from app.korea_store import save_original
 from app.config import get_settings
 from app.models import (
@@ -764,6 +764,14 @@ def business_metrics(db: Session = Depends(get_db), user: User = Depends(require
         "approvedMatches": db.scalar(select(func.count()).select_from(ProductMatch).where(ProductMatch.status == "approved")) or 0,
         "reason": "국내 판매와 확정 원가가 없어 지표를 계산하지 않습니다.",
     }
+
+
+@router.post("/arkaon/commerce/verify")
+def verify_commerce(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    found = link_commerce()
+    audit(db, "arkaon-commerce", "허용" if found["connected"] else "거부", found["reason"], user, after={"connected": found["connected"]})
+    db.commit()
+    return found
 
 
 @router.post("/arkaon/discover")

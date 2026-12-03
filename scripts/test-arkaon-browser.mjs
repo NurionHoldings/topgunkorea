@@ -59,8 +59,11 @@ try{
  assert.match(studioText,/자동 분석 등록/);
  assert.match(studioText,/국내 독자 상품/);
  assert.match(studioText,/실제 의류 편집을 완료로 보지 않습니다/);
+ assert.match(studioText,/건강 확인과 별도입니다/);
  assert.equal(studioText.includes("189,000"),false);
  assert.ok(await studio.locator('input[type="file"]').count()>=7);
+ await studio.getByRole("button",{name:"상품 분석 연결 확인"}).click();
+ assert.match(await admin.locator(".notice").innerText(),/건강 확인만으로는 연결로 보지 않습니다/);
  await admin.getByRole("button",{name:"전환",exact:true}).click();
  assert.match(await admin.locator(".facts").innerText(),/미국 오리지널을 유지합니다/);
  await admin.getByRole("button",{name:"아르카온"}).click();

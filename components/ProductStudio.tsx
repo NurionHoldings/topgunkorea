@@ -12,7 +12,7 @@ const SHOTS = [
   ["worn", "착용 사진"],
 ] as const;
 
-export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: string; token: string | null; onNotice: (message: string) => void }) {
+export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: string; token: string | null; onNotice: (message: string, result?: "허용" | "거부") => void }) {
   const [title, setTitle] = useState("");
   const [sku, setSku] = useState("");
   const [color, setColor] = useState("");
@@ -89,6 +89,19 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
     <form className="studio" onSubmit={save}>
       <p>ARKAON PRODUCT STUDIO</p>
       <p>라이선스 미확정 · 공개 판매 차단</p>
+      <p>상품 분석은 건강 확인과 별도입니다. 엔진 버전과 요청 번호가 없으면 연결로 보지 않습니다.</p>
+      <button type="button" onClick={async () => {
+        if (!apiBase.trim() || !token) {
+          onNotice("상품 분석 API에 연결하지 못했습니다. 건강 확인만으로는 연결로 보지 않습니다.");
+          return;
+        }
+        const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/arkaon/commerce/verify`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const payload = await response.json().catch(() => ({}));
+        onNotice(payload.reason || "상품 분석 응답이 없습니다.", payload.connected ? "허용" : "거부");
+      }}>상품 분석 연결 확인</button>
       <p>합성 이미지 시험만으로는 실제 의류 편집을 완료로 보지 않습니다.</p>
       <fieldset>
         <legend>등록 방식</legend>
