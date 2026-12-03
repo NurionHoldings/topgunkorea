@@ -60,6 +60,7 @@ try{
  assert.match(studioText,/국내 독자 상품/);
  assert.match(studioText,/실제 의류 편집을 완료로 보지 않습니다/);
  assert.match(studioText,/건강 확인과 별도입니다/);
+ assert.match(studioText,/이미지 모델을 실행하지 않으면/);
  assert.equal(studioText.includes("189,000"),false);
  assert.ok(await studio.locator('input[type="file"]').count()>=7);
  await studio.getByRole("button",{name:"상품 분석 연결 확인"}).click();

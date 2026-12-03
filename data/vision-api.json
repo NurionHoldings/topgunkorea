@@ -1,0 +1,29 @@
+{
+  "requestId": "3e5b313f-bf22-4ece-843a-3e0b01f6ea9d",
+  "engine": "arkaon-commerce-intelligence",
+  "version": "v1",
+  "visionModelExecuted": true,
+  "family": "bomber",
+  "textAlignment": 0.345217,
+  "models": [
+    "openai/clip-vit-base-patch32",
+    "patrickjohncyh/fashion-clip",
+    "facebook/dinov2-base"
+  ],
+  "matchRequestId": "29e59dca-4cc4-47eb-bf84-31e81e8e9b19",
+  "blocked": [
+    "limited-edition-top-gun®-premium-cap"
+  ],
+  "published": false,
+  "isolationStatus": 403,
+  "productImplementationHold": true,
+  "edit": {
+    "originalSha256": "2cee3be5081e79ed427591483c931d93613b4b87c243714874dbf232baa32086",
+    "processedSha256": "97a373ef566fa7a3b7a72dfb7846b6902a7d7aeb36b1ca1425b0f234b3573600",
+    "thumbnailSha256": "c43d2b5547934af419a4c299d872607d0367e0a3429e8a6dbf72fef053b5f8f0",
+    "backgroundRemoved": true,
+    "colorSampleUnchanged": true,
+    "visionModelExecuted": false,
+    "bytesChanged": true
+  }
+}

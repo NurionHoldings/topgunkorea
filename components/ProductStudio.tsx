@@ -90,6 +90,7 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
       <p>ARKAON PRODUCT STUDIO</p>
       <p>라이선스 미확정 · 공개 판매 차단</p>
       <p>상품 분석은 건강 확인과 별도입니다. 엔진 버전과 요청 번호가 없으면 연결로 보지 않습니다.</p>
+      <p>이미지 모델을 실행하지 않으면 사진 분석 완료로 보지 않습니다.</p>
       <button type="button" onClick={async () => {
         if (!apiBase.trim() || !token) {
           onNotice("상품 분석 API에 연결하지 못했습니다. 건강 확인만으로는 연결로 보지 않습니다.");

@@ -79,6 +79,23 @@ ENGINE = "arkaon-commerce-intelligence"
 VERSION = "v1"
 
 
+def vision_proof(payload: dict) -> bool:
+    analysis = payload.get("analysis")
+    models = analysis.get("models") if isinstance(analysis, dict) else None
+    return bool(
+        payload.get("visionModelExecuted") is True
+        and payload.get("requestId")
+        and isinstance(models, list)
+        and models
+        and all(item.get("id") and item.get("weightSha256") for item in models)
+        and analysis.get("accuracy") is None
+        and analysis.get("purchasable") is False
+        and analysis.get("licenseProof") is False
+        and analysis.get("material") == "미확인"
+        and analysis.get("origin") == "미확인"
+    )
+
+
 def commerce_proof(payload: dict) -> bool:
     analysis = payload.get("analysis")
     return bool(
