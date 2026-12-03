@@ -87,7 +87,12 @@ export default function ProductView({ product, rate, recommendations }: { produc
         ))}
         <p>{availability}</p>
         <p>국내 재고 미확인</p>
-        <p className="small">국내 공급 방식은 수입 완제품, 라이선스 자체생산, 라벨 부착으로 구분할 예정입니다. 계약 확정 전에는 구매로 연결하지 않습니다.</p>
+        <section className="facts" aria-label="국내 라이선스 대응 상품">
+          <p>USA ORIGINAL</p>
+          <p>이 상품은 미국 본사 오리지널입니다. 공급 방식은 미확정이며, 제조국은 상품별로 확인되지 않았습니다.</p>
+          <p>승인된 국내 라이선스 대응 상품이 없습니다.</p>
+          <p className="small">미국 본사 이미지는 국내 생산 상품의 사진으로 사용하지 않습니다. 대응 상품이 승인되면 오리지널 재고와 관계없이 가격, 배송, 제조국, 소재를 비교해 고객이 선택합니다.</p>
+        </section>
         <p className="warning">주문 및 결제 기능은 제공하지 않습니다.</p>
         <ArkaonAlternatives
           product={product}

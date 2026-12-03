@@ -58,8 +58,7 @@ def test_license_rights_stay_unconfirmed_and_block_operations(application, clien
         assert [item.status_code for item in plans] == [200, 200, 200]
         assert len(client.get("/api/production-plans?supplyPath=licensed_manufacture", headers=headers).json()) == 1
         assert client.post("/api/production-orders", headers=headers).status_code == 409
-        assert client.patch(f"/api/products/{handle}/supply-path", headers=headers, json={"supplyPath": "licensed_manufacture"}).status_code == 200
-        assert client.patch(f"/api/products/{handle}/domestic-sale", headers=headers, json={"status": "approved", "reason": "권한 없는 판매"}).status_code == 409
+        assert client.patch(f"/api/products/{handle}/supply-path", headers=headers, json={"supplyPath": "licensed_manufacture"}).status_code == 409
         assert client.post("/api/labels", headers=headers, json={"kind": "label", "version": "검토", "artworkRef": "도안"}).status_code == 409
         label = client.post("/api/labels", headers=headers, json={"kind": "label", "version": "검토"})
         assert label.status_code == 200

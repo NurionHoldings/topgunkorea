@@ -267,6 +267,7 @@ export default function AdminConsole({
           ["production", "생산"],
           ["label", "라벨"],
           ["arkaon", "아르카온"],
+          ["switch", "전환"],
           ["audit", "감사기록"],
         ].map(([id, label]) => (
           <button type="button" key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>{label}</button>
@@ -386,6 +387,15 @@ export default function AdminConsole({
           <p>사진 해시와 상품 형태는 구분합니다. 아르카온 본체는 연결되어 있지 않습니다. 학습안은 독립 평가가 개선을 입증하고 운영자가 승인하기 전에는 추천 기준, 가격, 재고, 라이선스 권한을 바꾸지 않습니다.</p>
           <button type="button" onClick={() => refuse("학습 반영", "/api/arkaon/apply")}>학습 반영 시도</button>
           <button type="button" onClick={() => refuse("결제", "/api/sales/checkout")}>결제 시도</button>
+        </div>
+      ) : null}
+
+      {panel === "switch" ? (
+        <div className="facts wide">
+          <p>상품 전환 엔진은 미국 오리지널 유지, 동시 노출, 국내 생산 우선, 국내 생산 전환의 네 가지 초안을 기록합니다. 공개 페이지는 미국 오리지널을 유지합니다.</p>
+          <p>국내 촬영본은 미국 본사 이미지 저장소와 분리합니다. 원본 바이트는 보존하고 색을 바꾸지 않습니다. WebP 변환기는 아직 연결하지 않았습니다.</p>
+          <p>승인된 국내 대응 상품이 없습니다. 가상 가격과 배송기간은 저장하지 않습니다.</p>
+          <button type="button" onClick={() => refuse("상품 전환", "/api/placements/none/apply")}>공개 전환 시도</button>
         </div>
       ) : null}
 

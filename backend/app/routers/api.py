@@ -287,8 +287,12 @@ def products(q: str = "", db: Session = Depends(get_db), user: User = Depends(re
 
 @router.patch("/products/{handle}/supply-path")
 def supply_path(handle: str, body: SupplyIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
-    if body.supplyPath not in {"unspecified", "finished_import", "licensed_manufacture", "label_application"}:
+    if body.supplyPath not in {"unspecified", "finished_import", "overseas_order", "licensed_manufacture", "oem", "odm", "label_application"}:
         raise HTTPException(status_code=422, detail="공급 구분이 올바르지 않습니다.")
+    if body.supplyPath in {"licensed_manufacture", "oem", "odm", "label_application"}:
+        audit(db, "supply-path", "거부", "국내 생산과 라벨 부착은 미국 본사 상품 행에 덮어쓰지 않습니다.", user, after={"handle": handle})
+        db.commit()
+        raise HTTPException(status_code=409, detail="국내 생산과 라벨 부착은 미국 본사 상품과 분리된 식별정보로만 기록합니다.")
     product = db.scalars(select(Product).where(Product.handle == handle)).one_or_none()
     if product is None:
         raise HTTPException(status_code=404, detail="상품이 없습니다.")

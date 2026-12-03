@@ -10,6 +10,60 @@ ENDPOINTS = {
 }
 
 
+DISCOVERY = [
+    {
+        "repository": "https://github.com/NurionHoldings/arkaon_core",
+        "finding": "대화형 운영 코어이며 상품 매칭·수요·수익 API가 배포되어 있지 않습니다.",
+    },
+    {
+        "repository": "https://github.com/NurionHoldings/ARKAON_MERCHANT_CORE",
+        "finding": "OpenAPI 주소는 https://api.arkaon.example/v1 이고 배포 기록은 0건입니다. 구현된 경로는 health와 결제 준비 확인입니다.",
+        "url": "https://api.arkaon.example/health",
+    },
+]
+
+
+def discover_core() -> dict:
+    evidence = []
+    for item in DISCOVERY:
+        url = item.get("url")
+        if not url:
+            evidence.append({**item, "connected": False, "requestId": None})
+            continue
+        try:
+            response = httpx.get(url, timeout=5.0)
+            request_id = response.headers.get("x-request-id")
+            evidence.append({
+                "repository": item["repository"],
+                "url": url,
+                "connected": False,
+                "status": response.status_code,
+                "requestId": request_id,
+                "body": response.text[:180],
+            })
+        except httpx.HTTPError as exc:
+            evidence.append({
+                "repository": item["repository"],
+                "url": url,
+                "connected": False,
+                "error": exc.__class__.__name__,
+                "requestId": None,
+            })
+    return {
+        "connected": False,
+        "paidCall": False,
+        "evidence": evidence,
+        "reason": "실사용 매칭·수요·수익 API의 성공 응답이 없습니다.",
+        "endpoints": {
+            "matching": "미연결",
+            "demand": "미연결",
+            "production": "미연결",
+            "inventory": "미연결",
+            "profit": "미연결",
+        },
+    }
+
+
 def probe_core() -> dict:
     settings = get_settings()
     base = {

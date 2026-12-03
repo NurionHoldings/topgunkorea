@@ -2,24 +2,32 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.arkaon_core import probe_core
+from app.arkaon_core import discover_core, probe_core
+from app.korea_store import save_original
 from app.config import get_settings
 from app.models import (
     ArkaonEvent,
     ArkaonProposal,
+    Collection,
     DesignCandidate,
     DomesticProduct,
+    ImportProposal,
+    KoreaAsset,
+    KoreaCollectionLink,
+    ProductMatch,
     Inventory,
     LabelAsset,
     LabelUse,
     LicenseContract,
     LicenseGrant,
     Manufacturer,
+    Placement,
+    PlacementEvent,
     Product,
     ProductionPlan,
     SalesCheck,
@@ -636,4 +644,210 @@ def create_domestic_product(body: DomesticIn, db: Session = Depends(get_db), use
     db.add(item)
     audit(db, "domestic-product", "허용", "국내 생산 식별정보만 기록했습니다. 생산 지시는 포함되지 않습니다.", user, after={"supplyPath": body.supplyPath})
     db.commit()
-    return {"id": item.id, "supplyPath": item.supply_path, "usPrice": None, "images": [], "sourceHandle": None}
+    return {"id": item.id, "supplyPath": item.supply_path, "usPrice": None, "images": [], "sourceHandle": None, "salePriceKrw": None, "country": item.country}
+
+
+class MatchIn(BaseModel):
+    usHandle: str
+    domesticProductId: str
+    basis: str = "operator"
+
+
+class ImportIn(BaseModel):
+    productHandle: str
+    purpose: str
+    quantity: int | None = None
+
+
+@router.post("/matches")
+def create_match(body: MatchIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.basis not in {"operator", "image"}:
+        raise HTTPException(status_code=422, detail="매칭 근거가 올바르지 않습니다.")
+    product = db.scalars(select(Product).where(Product.handle == body.usHandle)).one_or_none()
+    domestic = db.get(DomesticProduct, body.domesticProductId)
+    if product is None or domestic is None:
+        raise HTTPException(status_code=404, detail="연결할 상품이 없습니다.")
+    item = ProductMatch(us_product_id=product.id, domestic_product_id=domestic.id, status="proposed", basis=body.basis)
+    db.add(item)
+    audit(db, "match", "허용", "대응 상품 제안만 기록했습니다. 고객 화면에는 올리지 않습니다.", user)
+    db.commit()
+    return {"id": item.id, "status": "proposed", "customerVisible": False}
+
+
+@router.post("/matches/{match_id}/approve")
+def approve_match(match_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = db.get(ProductMatch, match_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="매칭이 없습니다.")
+    domestic = db.get(DomesticProduct, item.domestic_product_id)
+    ready = bool(domestic and domestic.country and domestic.images and domestic.sale_price_krw is not None)
+    capability = {"oem": "oem", "odm": "odm", "label_application": "label"}.get(domestic.supply_path if domestic else "", "manufacture")
+    if not ready or not license_allows(db, capability):
+        audit(db, "match", "거부", "라이선스 권한과 국내 상품의 실제 이미지, 제조국, 판매가격이 확인되기 전에는 고객 화면에 올리지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="라이선스 권한과 국내 상품의 실제 이미지, 제조국, 판매가격이 확인되기 전에는 고객 화면에 올리지 않습니다.")
+    raise HTTPException(status_code=409, detail="고객 화면 게시는 이 단계에서 열지 않습니다.")
+
+
+@router.post("/matches/suggestions")
+def match_suggestions(body: CartIn, db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    approved = db.scalar(select(func.count()).select_from(ProductMatch).where(ProductMatch.us_product_id == product.id, ProductMatch.status == "approved")) or 0
+    return {"approved": approved, "proposals": [], "imageAuxiliary": True, "coreConnected": False}
+
+
+@router.post("/imports")
+def create_import(body: ImportIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.purpose not in {"display", "promo", "sample", "sale"}:
+        raise HTTPException(status_code=422, detail="수입 목적이 올바르지 않습니다.")
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    item = ImportProposal(product_id=product.id, purpose=body.purpose, quantity=body.quantity, status="proposal", executed=False)
+    db.add(item)
+    audit(db, "import", "허용", "수입량 조정안만 기록했습니다. 발주는 실행하지 않습니다.", user)
+    db.commit()
+    return {"id": item.id, "executed": False}
+
+
+@router.post("/imports/{proposal_id}/execute")
+def execute_import(proposal_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    audit(db, "import", "거부", "실제 수입 발주는 운영자 승인 전 실행하지 않습니다.", user, after={"id": proposal_id})
+    db.commit()
+    raise HTTPException(status_code=409, detail="실제 수입 발주는 운영자 승인 전 실행하지 않습니다.")
+
+
+@router.post("/sales/licensed-choice")
+def licensed_choice(body: CartIn, db: Session = Depends(get_db), user: User = Depends(require_user("sales.write"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    approved = db.scalar(select(func.count()).select_from(ProductMatch).where(ProductMatch.us_product_id == product.id, ProductMatch.status == "approved")) or 0
+    if not body.explicitChoice or approved == 0:
+        audit(db, "licensed-choice", "거부", "승인된 국내 대응 상품을 고객이 명시적으로 선택하기 전에는 구매 상품을 바꾸지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="승인된 국내 대응 상품을 고객이 명시적으로 선택하기 전에는 구매 상품을 바꾸지 않습니다.")
+    raise HTTPException(status_code=409, detail="결제 연결은 보류입니다.")
+
+
+@router.get("/business/metrics")
+def business_metrics(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    return {
+        "domesticSalesShare": None,
+        "domesticConversionRate": None,
+        "inventoryInvestmentKrw": None,
+        "turnover": None,
+        "averageDeliveryDays": None,
+        "contributionMarginRate": None,
+        "forecastAccuracy": None,
+        "stockoutLoss": None,
+        "approvedMatches": db.scalar(select(func.count()).select_from(ProductMatch).where(ProductMatch.status == "approved")) or 0,
+        "reason": "국내 판매와 확정 원가가 없어 지표를 계산하지 않습니다.",
+    }
+
+
+@router.post("/arkaon/discover")
+def arkaon_discover(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    found = discover_core()
+    audit(db, "arkaon-discover", "거부", found["reason"], user, after={"connected": False})
+    db.commit()
+    return found
+
+
+SHOTS = {"front", "back", "side", "patch", "material", "label", "worn"}
+MODES = {"us_only", "both", "korea_first", "korea_switch"}
+
+
+class PlacementIn(BaseModel):
+    usHandle: str
+    domesticProductId: str | None = None
+    mode: str
+
+
+@router.post("/korea-assets")
+async def upload_korea_asset(request: Request, role: str, domesticProductId: str | None = None, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if role not in SHOTS:
+        raise HTTPException(status_code=422, detail="촬영 구분은 정면, 후면, 측면, 패치, 소재, 라벨, 착용 중 하나여야 합니다.")
+    domestic = db.get(DomesticProduct, domesticProductId) if domesticProductId else None
+    if domesticProductId and domestic is None:
+        raise HTTPException(status_code=404, detail="국내 생산 상품이 없습니다.")
+    data = await request.body()
+    try:
+        stored = save_original(data)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if stored["storageKey"].startswith("catalog/"):
+        raise HTTPException(status_code=409, detail="미국 본사 이미지 저장소에는 기록하지 않습니다.")
+    existing = db.scalars(select(KoreaAsset).where(KoreaAsset.sha256 == stored["sha256"])).first()
+    if existing is not None:
+        return {"id": existing.id, "duplicate": True, "storageKey": existing.storage_key, "optimized": False, "public": False}
+    item = KoreaAsset(domestic_product_id=domestic.id if domestic else None, role=role, sha256=stored["sha256"], storage_key=stored["storageKey"], byte_size=stored["byteSize"], optimized=False)
+    db.add(item)
+    audit(db, "korea-asset", "허용", "국내 생산 저장소에 원본 바이트를 보존했습니다. 공개 페이지에는 올리지 않습니다.", user, after={"role": role})
+    db.commit()
+    return {"id": item.id, "duplicate": False, "storageKey": item.storage_key, "optimized": False, "public": False}
+
+
+@router.post("/korea-products/{domestic_id}/classify")
+def classify_korea_product(domestic_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    domestic = db.get(DomesticProduct, domestic_id)
+    if domestic is None:
+        raise HTTPException(status_code=404, detail="국내 생산 상품이 없습니다.")
+    text = domestic.title.lower()
+    links = []
+    for collection in db.scalars(select(Collection)).all():
+        words = [word for word in collection.title.lower().replace("&", " ").split() if len(word) > 3]
+        if collection.handle.replace("-", " ") in text or any(word in text for word in words):
+            link = KoreaCollectionLink(domestic_product_id=domestic.id, collection_id=collection.id, confidence="proposed", reason=f"제목에 컬렉션 단어가 있습니다: {collection.title}")
+            db.add(link)
+            links.append({"handle": collection.handle, "confidence": "proposed"})
+    review = not links
+    audit(db, "classify", "허용" if links else "거부", "분류는 제안이며 홈페이지 배치로 적용하지 않습니다.", user)
+    db.commit()
+    return {"links": links, "review": review, "applied": False, "reason": "제목만으로는 컬렉션을 정하지 못해 운영자 검토로 남깁니다." if review else "제안만 기록했습니다."}
+
+
+@router.post("/placements")
+def create_placement(body: PlacementIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.mode not in MODES:
+        raise HTTPException(status_code=422, detail="노출 방식이 올바르지 않습니다.")
+    product = db.scalars(select(Product).where(Product.handle == body.usHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="미국 오리지널 상품이 없습니다.")
+    if body.domesticProductId and db.get(DomesticProduct, body.domesticProductId) is None:
+        raise HTTPException(status_code=404, detail="국내 생산 상품이 없습니다.")
+    item = Placement(us_product_id=product.id, domestic_product_id=body.domesticProductId, mode=body.mode, status="draft", applied=False)
+    db.add(item)
+    db.flush()
+    db.add(PlacementEvent(placement_id=item.id, action="draft", mode=body.mode))
+    audit(db, "placement", "허용", "노출 방식은 초안으로만 저장했습니다.", user, after={"mode": body.mode})
+    db.commit()
+    return {"id": item.id, "mode": item.mode, "applied": False, "customerVisible": False}
+
+
+@router.post("/placements/{placement_id}/apply")
+def apply_placement(placement_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = db.get(Placement, placement_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="배치 초안이 없습니다.")
+    audit(db, "placement", "거부", "승인된 매칭과 라이선스 권한이 없어 공개 페이지를 바꾸지 않습니다.", user, after={"id": placement_id})
+    db.commit()
+    raise HTTPException(status_code=409, detail="승인된 매칭과 라이선스 권한이 없어 공개 페이지를 바꾸지 않습니다.")
+
+
+@router.post("/placements/{placement_id}/rollback")
+def rollback_placement(placement_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = db.get(Placement, placement_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="배치 초안이 없습니다.")
+    product = db.get(Product, item.us_product_id)
+    before = {"price": str(product.us_price), "images": list(product.images), "supplyPath": product.supply_path}
+    item.mode = "us_only"
+    item.applied = False
+    db.add(PlacementEvent(placement_id=item.id, action="rollback", mode="us_only"))
+    db.commit()
+    db.refresh(product)
+    after = {"price": str(product.us_price), "images": list(product.images), "supplyPath": product.supply_path}
+    return {"applied": False, "unchanged": before == after, "mode": "us_only"}

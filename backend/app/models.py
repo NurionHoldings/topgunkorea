@@ -373,4 +373,78 @@ class DomesticProduct(Base):
     us_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
     images: Mapped[list] = mapped_column(JSONB, default=list)
     source_handle: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    material: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    quality_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sale_price_krw: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ProductMatch(Base):
+    __tablename__ = "product_matches"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    us_product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), index=True)
+    domestic_product_id: Mapped[str] = mapped_column(ForeignKey("domestic_products.id"), index=True)
+    status: Mapped[str] = mapped_column(String(32), default="proposed")
+    basis: Mapped[str] = mapped_column(String(32), default="operator")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ImportProposal(Base):
+    __tablename__ = "import_proposals"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(32))
+    quantity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="proposal")
+    executed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class KoreaAsset(Base):
+    __tablename__ = "korea_assets"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    domestic_product_id: Mapped[str | None] = mapped_column(ForeignKey("domestic_products.id"), nullable=True)
+    role: Mapped[str] = mapped_column(String(32))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    storage_key: Mapped[str] = mapped_column(String(300))
+    byte_size: Mapped[int] = mapped_column(Integer)
+    optimized: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class KoreaCollectionLink(Base):
+    __tablename__ = "korea_collection_links"
+    __table_args__ = (UniqueConstraint("domestic_product_id", "collection_id"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    domestic_product_id: Mapped[str] = mapped_column(ForeignKey("domestic_products.id"), index=True)
+    collection_id: Mapped[str] = mapped_column(ForeignKey("collections.id"), index=True)
+    confidence: Mapped[str] = mapped_column(String(32))
+    reason: Mapped[str] = mapped_column(Text)
+
+
+class Placement(Base):
+    __tablename__ = "placements"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    us_product_id: Mapped[str] = mapped_column(ForeignKey("products.id"), index=True)
+    domestic_product_id: Mapped[str | None] = mapped_column(ForeignKey("domestic_products.id"), nullable=True)
+    mode: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(32), default="draft")
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class PlacementEvent(Base):
+    __tablename__ = "placement_events"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    placement_id: Mapped[str] = mapped_column(ForeignKey("placements.id"), index=True)
+    action: Mapped[str] = mapped_column(String(32))
+    mode: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

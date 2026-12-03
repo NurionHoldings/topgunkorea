@@ -34,6 +34,10 @@ try{
  assert.equal(text.includes("국내 판매 가능"),false);
  assert.equal(await panel.getByRole("button",{name:/결제|주문|구매하기|주문 변경/}).count(),0);
  assert.ok(await panel.locator('a[href^="/products/"]').count()>0);
+ const detail=await page.locator("main").innerText();
+ assert.match(detail,/승인된 국내 라이선스 대응 상품이 없습니다/);
+ assert.equal(detail.includes("189,000"),false);
+ assert.equal(detail.includes("1~3일"),false);
  await panel.screenshot({path:"browser-evidence/recommendations.png"});
  assert.match(text,/75%/);
  assert.match(text,/디자인 사용권/);
@@ -45,6 +49,8 @@ try{
  assert.match(await admin.locator(".facts").innerText(),/생산 지시를 내리지 않습니다/);
  await admin.getByRole("button",{name:"라벨",exact:true}).click();
  assert.match(await admin.locator(".facts").innerText(),/승인 없이/);
+ await admin.getByRole("button",{name:"전환",exact:true}).click();
+ assert.match(await admin.locator(".facts").innerText(),/미국 오리지널을 유지합니다/);
  await admin.getByRole("button",{name:"아르카온"}).click();
  assert.match(await admin.locator(".facts").innerText(),/연결되어 있지 않습니다/);
  await admin.close();
