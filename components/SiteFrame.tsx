@@ -35,8 +35,10 @@ export default function SiteFrame({ categories, children }: { categories: Catalo
         <div>
           <p className="foot-label">운영사</p>
           <p>수입·배급 및 운영사 : (주)아세아홀딩스</p>
-          <p>주소 : 서울 강동구 동남로 885, 2층</p>
-          <p>대표이사 : 고 윤</p>
+          <p>사업자등록번호 : 818-87-03578</p>
+          <p>법인 등록주소 : 서울특별시 강동구 동남로 885, 1층(명일동, 양지빌딩)</p>
+          <p>실제 운영사무실 : 서울특별시 강동구 동남로 885, 2층(명일동, 양지빌딩)</p>
+          <p>대표이사 : 고윤</p>
           <p>대표전화 : <a href="tel:01053425301">010-5342-5301</a></p>
         </div>
         <div>
