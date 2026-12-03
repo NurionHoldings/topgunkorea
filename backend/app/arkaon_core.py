@@ -12,12 +12,17 @@ ENDPOINTS = {
 
 DISCOVERY = [
     {
+        "repository": "https://github.com/NurionHoldings/ARKAON-Pattern-Foundry",
+        "finding": "플랫폼 화면 설계와 라이더 길안내 계약이 있습니다. 상품 분석 API는 없고 Railway 배포 상태는 failure입니다.",
+        "url": "https://arkaonfoundry.netlify.app/v1/analyze",
+    },
+    {
         "repository": "https://github.com/NurionHoldings/arkaon_core",
         "finding": "대화형 운영 코어이며 상품 매칭·수요·수익 API가 배포되어 있지 않습니다.",
     },
     {
         "repository": "https://github.com/NurionHoldings/ARKAON_MERCHANT_CORE",
-        "finding": "OpenAPI 주소는 https://api.arkaon.example/v1 이고 배포 기록은 0건입니다. 구현된 경로는 health와 결제 준비 확인입니다.",
+        "finding": "OpenAPI 주소는 https://api.arkaon.example/v1 이고 상품 분석 경로가 없습니다.",
         "url": "https://api.arkaon.example/health",
     },
 ]
@@ -51,6 +56,7 @@ def discover_core() -> dict:
             })
     return {
         "connected": False,
+        "productApisImplemented": False,
         "paidCall": False,
         "evidence": evidence,
         "reason": "실사용 매칭·수요·수익 API의 성공 응답이 없습니다.",

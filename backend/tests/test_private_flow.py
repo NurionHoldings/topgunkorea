@@ -112,9 +112,13 @@ def test_private_flow_keeps_public_catalog_and_core_unconnected(application, cli
         report = client.get("/api/arkaon/evaluation", headers=headers).json()
         assert report["dhashAt75"]["threshold"] == 0.75 and report["applied"] is False
         found = client.post("/api/arkaon/discover", headers=headers)
-        assert found.status_code == 200 and found.json()["connected"] is False and found.json()["paidCall"] is False
+        assert found.status_code == 200
+        discovery = found.json()
+        assert discovery["connected"] is False and discovery["paidCall"] is False and discovery["productApisImplemented"] is False
+        analyze = next(item for item in discovery["evidence"] if str(item.get("url", "")).endswith("/v1/analyze"))
+        assert analyze["connected"] is False and analyze.get("status") != 200 and analyze.get("requestId") is None
         ready = client.get("/api/staging/readiness", headers=headers).json()
-        assert ready["renderApplied"] is False and ready["paidResourcesCreated"] is False and ready["monthlyEstimateUsd"]["notProvisioned"] is True
+        assert ready["renderApplied"] is False and ready["paidResourcesCreated"] is False and ready["costApproved"] is False and ready["monthlyEstimateUsd"]["notProvisioned"] is True
         assert client.get("/api/summary", headers=headers).json()["products"] == 181
         assert hashlib.sha256(CATALOG.read_bytes()).hexdigest() == catalog_hash
     finally:
