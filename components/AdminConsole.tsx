@@ -36,40 +36,113 @@ export default function AdminConsole({
   rate: { usdKrw: number; asOf: string; source: string; note?: string };
   generatedAt: string;
 }) {
-  const [role, setRole] = useState<RoleId>("operator");
   const [panel, setPanel] = useState("products");
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("변경 기능은 서버 인증 전에는 저장되지 않습니다.");
+  const [apiBase, setApiBase] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [saleHandle, setSaleHandle] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  const [serverRole, setServerRole] = useState<string | null>(null);
+  const [notice, setNotice] = useState("서버에 로그인하기 전에는 데이터가 변경되지 않습니다.");
   const [audit, setAudit] = useState<AuditLine[]>([{
     at: generatedAt,
     role: "system",
     action: "화면 열람",
     result: "읽기",
-    reason: "정적 미리보기입니다. 서버에 남은 감사기록은 없습니다.",
+    reason: "서버 세션이 없습니다.",
   }]);
-  const current = distributionRoles.find((item) => item.id === role) || distributionRoles[0];
+  const current = distributionRoles.find((item) => item.id === (serverRole as RoleId)) || distributionRoles[0];
   const visible = products.filter((product) => product.title.toLowerCase().includes(query.trim().toLowerCase()));
   const priced = products.filter((product) => product.price != null);
   const onSale = products.filter((product) => product.onSale);
 
-  function act(action: string, permission: Permission) {
-    const result = requestMutation(role, action, permission);
-    setNotice(result.reason);
-    setAudit((lines) => [{ at: result.at, role: result.role, action: result.action, result: "거부", reason: result.reason }, ...lines]);
+  function remember(action: string, result: string, reason: string) {
+    setNotice(reason);
+    setAudit((lines) => [{ at: new Date().toISOString(), role: serverRole || "anonymous", action, result, reason }, ...lines]);
     setPanel("audit");
+  }
+
+  async function login(event: React.FormEvent) {
+    event.preventDefault();
+    if (!apiBase.trim()) {
+      remember("login", "거부", "서버 주소가 없어 로그인하지 않았습니다.");
+      return;
+    }
+    try {
+      const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        remember("login", "거부", payload.detail || "로그인하지 못했습니다.");
+        return;
+      }
+      setToken(payload.token);
+      setServerRole(payload.role);
+      setPassword("");
+      remember("login", "허용", `${payload.role} 세션이 시작되었습니다.`);
+    } catch {
+      remember("login", "거부", "서버에 연결하지 못했습니다.");
+    }
+  }
+
+  async function act(action: string, permission: Permission) {
+    if (!apiBase.trim() || !token) {
+      const result = requestMutation("operator", action, permission);
+      remember(action, "거부", result.reason);
+      return;
+    }
+    const base = apiBase.replace(/\/$/, "");
+    const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+    let path = "";
+    let method = "POST";
+    let body: unknown = undefined;
+    if (permission === "inventory.write") {
+      path = "/api/inventory/counts";
+      body = { productHandle: visible[0]?.handle || "", quantity: null, reason: "미확인 재고 확인" };
+    } else     if (permission === "sale.approve") {
+      if (!saleHandle.trim()) {
+        remember(action, "거부", "상품을 지정하지 않아 국내 판매 상태를 바꾸지 않았습니다.");
+        return;
+      }
+      path = `/api/products/${encodeURIComponent(saleHandle.trim())}/domestic-sale`;
+      method = "PATCH";
+      body = { status: "approved", reason: "운영자 판매 승인" };
+    } else if (permission === "org.approve") {
+      const listed = await fetch(`${base}/api/organizations`, { headers }).then((response) => response.json());
+      const target = Array.isArray(listed) ? listed.find((item) => item.status === "submitted") : null;
+      if (!target) {
+        remember(action, "거부", "승인할 신청이 없습니다. 승인된 유통조직은 만들지 않았습니다.");
+        return;
+      }
+      path = `/api/organizations/${target.id}/status`;
+      body = { status: "reviewing", reason: "운영자 심사" };
+    } else {
+      remember(action, "거부", "환율은 출처와 기준일을 구분해서 입력해야 하며, 이 버튼은 값을 만들지 않습니다.");
+      return;
+    }
+    try {
+      const response = await fetch(`${base}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const payload = await response.json().catch(() => ({}));
+      remember(action, response.ok ? "허용" : "거부", payload.detail || "서버가 응답했습니다.");
+    } catch {
+      remember(action, "거부", "서버에 연결하지 못했습니다.");
+    }
   }
 
   return (
     <section className="content console">
-      <div className="warning">운영자 로그인과 실제 저장 기능이 아닙니다. 계약, 공급조건, 재고 수량은 승인 전 확정하지 않습니다.</div>
-      <div className="console-bar">
-        <label>권한 미리보기
-          <select value={role} onChange={(event) => setRole(event.target.value as RoleId)}>
-            {distributionRoles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
-        <p>{current.holder} · {current.sees}</p>
-      </div>
+      <div className="warning">계약, 공급조건, 수수료, 재고 수량은 승인 전 확정하지 않습니다. 서버에 로그인하지 않으면 변경은 저장되지 않습니다.</div>
+      <form className="console-bar" onSubmit={login}>
+        <label>서버 주소<input value={apiBase} onChange={(event) => setApiBase(event.target.value)} placeholder="http://127.0.0.1:8000" /></label>
+        <label>이메일<input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label>
+        <label>비밀번호<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label>
+        <button type="submit">{token ? "다시 로그인" : "로그인"}</button>
+        <p>{token ? `서버 역할 ${serverRole} · ${current.sees}` : "서버 세션 없음"}</p>
+      </form>
       <div className="tabs">
         {[
           ["products", "상품"],
@@ -179,7 +252,8 @@ export default function AdminConsole({
       ) : null}
 
       <div className="actions">
-        {actions.filter((action) => current.permissions.includes(action.permission)).map((action) => (
+        <label>판매 승인 상품번호<input value={saleHandle} onChange={(event) => setSaleHandle(event.target.value)} placeholder="상품 핸들" /></label>
+        {actions.map((action) => (
           <button type="button" key={action.permission} onClick={() => act(action.name, action.permission)}>{action.label}</button>
         ))}
       </div>

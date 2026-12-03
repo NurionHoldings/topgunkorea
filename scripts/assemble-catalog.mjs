@@ -5,8 +5,9 @@ import sharp from 'sharp';
 const rate = {
   usdKrw: 1324.7,
   asOf: '2026-12-02',
-  source: '서울외국환중개 매매기준율 (한국은행 ECOS·한국수출입은행 고시)',
-  note: '국내에서 IMF 환율로 부르는 일일 매매기준율. 2026-12-03 고시값은 확인하지 못해 2026-12-02 값을 유지한다.',
+  source: '서울외국환중개 매매기준율',
+  publisher: '한국은행 ECOS·한국수출입은행 고시',
+  note: '2026-12-02 매매기준율 USD 1 = KRW 1,324.70. IMF 대표환율은 다른 출처이므로 이 환산에 사용하지 않았다. 2026-12-03 매매기준율은 확인되지 않았다.',
 };
 const checkedAt = new Date().toISOString();
 const bannerSlots = {

@@ -1,0 +1,26 @@
+# 운영자 승인 전에는 Render에서 이 파일을 적용하지 않는다.
+# 적용하면 데이터베이스 비용이 발생한다.
+services:
+  - type: web
+    name: topgunkorea-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: topgunkorea-db
+          property: connectionString
+      - key: SESSION_SECRET
+        sync: false
+      - key: OPERATOR_EMAIL
+        sync: false
+      - key: OPERATOR_PASSWORD
+        sync: false
+      - key: OPERATOR_TOTP_SECRET
+        sync: false
+databases:
+  - name: topgunkorea-db
+    plan: basic-256mb
+    postgresMajorVersion: "16"

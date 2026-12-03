@@ -16,6 +16,8 @@ if (catalog.productCount !== 181 || catalog.products.length !== 181) {
 }
 if (rate !== expectedRate) errors.push(`rate ${rate} is not the verified 2026-12-02 rate ${expectedRate}`);
 if (catalog.rate?.asOf !== "2026-12-02") errors.push(`rate date ${catalog.rate?.asOf}`);
+if (catalog.rate?.source !== "서울외국환중개 매매기준율") errors.push(`rate source ${catalog.rate?.source}`);
+if (String(catalog.rate?.source || "").includes("IMF")) errors.push("IMF rate name is mixed into the applied source");
 
 const handles = new Map();
 const shaOwners = new Map();
@@ -115,7 +117,10 @@ if (existsSync(originalDir)) {
 
 const sample = catalog.products.find((product) => product.handle === "top-gun-sample-bomber");
 if (!sample) errors.push("TOP GUN SAMPLE BOMBER is missing");
-else if (sample.images.length || sample.imageStatus !== "unavailable") errors.push("SAMPLE BOMBER has images");
+else {
+  if (sample.images.length || sample.imageStatus !== "unavailable") errors.push("SAMPLE BOMBER has images");
+  if (sample.price !== 60 || Math.round(sample.price * rate) !== 79482) errors.push(`SAMPLE BOMBER conversion ${sample.price}`);
+}
 
 let sourceCompared = 0;
 let sourceMismatch = 0;

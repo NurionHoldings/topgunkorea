@@ -20,7 +20,7 @@ export default function Admin() {
       <section className="page-intro">
         <p className="eyebrow">OPERATIONS PREVIEW</p>
         <h1>통합 운영</h1>
-        <p>아세아홀딩스 운영 화면의 읽기 전용 구조입니다.</p>
+        <p>아세아홀딩스 통합 운영 화면입니다. 로그인한 운영자의 변경만 서버에 저장됩니다.</p>
       </section>
       <AdminConsole products={products} categories={catalog.categories} rate={catalog.rate} generatedAt={catalog.generatedAt} />
     </SiteFrame>

@@ -64,7 +64,7 @@ export default function Home() {
           {rest.map((product) => <ProductCard key={product.handle} product={product} rate={catalog.rate.usdKrw} />)}
         </div>
         <p className="center-link"><Link className="text-link" href="/shop/">전체 상품 보기</Link></p>
-        <p className="small rate-note">상품 {catalog.productCount}개 · 가격 확인 {catalog.generatedAt} · 환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")}. {catalog.rate.source}. 실시간 환율 및 국내 결제금액이 아닙니다.</p>
+        <p className="small rate-note">상품 {catalog.productCount}개 · 가격 확인 {catalog.generatedAt} · 환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")}. 출처 {catalog.rate.source}{catalog.rate.publisher ? ` (${catalog.rate.publisher})` : ""}. IMF 대표환율은 적용하지 않았습니다. 실시간 환율 및 국내 결제금액이 아닙니다.</p>
       </section>
 
       <section className="band">

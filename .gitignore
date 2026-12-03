@@ -5,3 +5,7 @@ archive/
 public/catalog/usa/
 next-env.d.ts
 *.log
+__pycache__/
+.pytest_cache/
+backend/.env
+backend/.pgdata/

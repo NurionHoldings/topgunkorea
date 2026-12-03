@@ -1,0 +1,39 @@
+name: Platform API
+on:
+  push:
+    branches: [feat/korea-commerce-foundation]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: topgunkorea
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+        working-directory: backend
+      - name: Test against PostgreSQL
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/topgunkorea
+          OPERATOR_EMAIL: operator@example.test
+        run: |
+          export SESSION_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          export OPERATOR_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
+          pytest -q
