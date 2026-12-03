@@ -21,3 +21,6 @@ organizations, memberships, partners, partner_contracts, products, variants, war
 
 ## 현재 구현 범위
 브랜드 랜딩 / 파트너 구조 안내 / 공개 읽기 전용 운영 구조 미리보기. 회원, 주문, 결제, 입점 신청 및 실정산 미구현. 운영 배포 금지.
+
+## 국내 운영 법인
+수입·배급 및 운영사: (주)아세아홀딩스 (운영자 지정). 사업자등록번호 및 기타 법정 표시사항은 별도 확인 후 등록.
