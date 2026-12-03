@@ -1,27 +1,27 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
 import { VISION, toCandidate } from "../lib/arkaon-score.mjs";
+import { describeImage } from "./image-features.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const catalog = JSON.parse(readFileSync(new URL("../data/catalog.json", import.meta.url), "utf8"));
 
-async function designHash(relativePath) {
+async function described(relativePath) {
   if (!relativePath) return null;
-  const file = join(root, "public", relativePath.replace(/^\//, ""));
-  const { data } = await sharp(file).resize(9, 8, { fit: "cover", position: "centre" }).grayscale().raw().toBuffer({ resolveWithObject: true });
-  let bits = "";
-  for (let y = 0; y < 8; y += 1) {
-    for (let x = 0; x < 8; x += 1) bits += data[y * 9 + x] < data[y * 9 + x + 1] ? "1" : "0";
-  }
-  return bits;
+  return describeImage(join(root, "public", relativePath.replace(/^\//, "")));
 }
 
 const index = [];
 for (const product of catalog.products) {
   const candidate = toCandidate(product);
-  candidate.imageHash = await designHash(product.images?.[0]?.list || null);
+  const views = [];
+  for (const image of (product.images || []).slice(0, 3)) {
+    const describedImage = await described(image.list || null);
+    if (describedImage) views.push(describedImage);
+  }
+  candidate.imageHash = views[0]?.imageHash || null;
+  candidate.productFeatures = views.map(({ silhouette, color, pattern }) => ({ silhouette, color, pattern }));
   candidate.supplyPath = "unspecified";
   index.push(candidate);
 }

@@ -362,3 +362,15 @@ class SimilarityFailure(Base):
     similarity: Mapped[float | None] = mapped_column(Numeric(6, 4), nullable=True)
     note: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class DomesticProduct(Base):
+    __tablename__ = "domestic_products"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    title: Mapped[str] = mapped_column(String(200))
+    supply_path: Mapped[str] = mapped_column(String(32))
+    us_price: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    images: Mapped[list] = mapped_column(JSONB, default=list)
+    source_handle: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

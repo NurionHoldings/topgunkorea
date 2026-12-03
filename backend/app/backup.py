@@ -13,6 +13,7 @@ from app.models import (
     Collection,
     Contract,
     DesignCandidate,
+    DomesticProduct,
     ExchangeRate,
     Inventory,
     InventoryMovement,
@@ -59,6 +60,7 @@ ORDER = [
     ArkaonEvent,
     ArkaonProposal,
     SimilarityFailure,
+    DomesticProduct,
     AuditEvent,
 ]
 

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://127.0.0.1:4173,http://localhost:3000"
     login_limit: int = 5
     login_lock_minutes: int = 15
+    arkaon_core_url: str = ""
+    arkaon_platform_id: str = "topgunkorea"
+    arkaon_platform_key: str = ""
 
     @property
     def origins(self) -> list[str]:

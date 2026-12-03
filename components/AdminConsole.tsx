@@ -383,7 +383,7 @@ export default function AdminConsole({
         <div className="facts wide">
           <p>이미지 비교는 대표 이미지를 9×8 회색조로 줄인 64비트 차이로 계산합니다. 75% 이상만 최대 4개 추천하며, 높은 유사도가 동일 상품이나 디자인 사용권을 증명하지는 않습니다.</p>
           <p>추천 선택률 {ops.selectionRate == null ? "미집계" : `${Math.round(ops.selectionRate * 100)}%`} · 품절 판매 기회손실은 수요가 집계되기 전에는 계산하지 않습니다.</p>
-          <p>아르카온 본체는 연결되어 있지 않습니다. 학습안은 검증 전에 추천 기준, 가격, 재고, 라이선스 권한을 바꾸지 않습니다.</p>
+          <p>사진 해시와 상품 형태는 구분합니다. 아르카온 본체는 연결되어 있지 않습니다. 학습안은 독립 평가가 개선을 입증하고 운영자가 승인하기 전에는 추천 기준, 가격, 재고, 라이선스 권한을 바꾸지 않습니다.</p>
           <button type="button" onClick={() => refuse("학습 반영", "/api/arkaon/apply")}>학습 반영 시도</button>
           <button type="button" onClick={() => refuse("결제", "/api/sales/checkout")}>결제 시도</button>
         </div>

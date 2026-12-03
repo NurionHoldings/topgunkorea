@@ -34,6 +34,8 @@ assert.equal(ranked[0].identityConfirmed, false);
 assert.equal(ranked[0].designRightsConfirmed, false);
 assert.equal(ranked.find((item) => item.handle === "cwu").band, "priority");
 assert.equal(ranked[0].reason.startsWith("디자인 이미지 유사"), true);
+assert.equal(ranked[0].imageSimilarityKind, "dhash");
+assert.equal(ranked[0].productSimilarity, null);
 assert.equal(ranked.find((item) => item.handle === "cwu").purchasable, false);
 assert.equal(ranked.find((item) => item.handle === "stocked").purchasable, true);
 assert.ok(ranked.find((item) => item.handle === "stocked").parts.design === 30);

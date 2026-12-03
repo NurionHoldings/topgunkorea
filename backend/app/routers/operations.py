@@ -1,14 +1,19 @@
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.arkaon_core import probe_core
+from app.config import get_settings
 from app.models import (
     ArkaonEvent,
     ArkaonProposal,
     DesignCandidate,
+    DomesticProduct,
     Inventory,
     LabelAsset,
     LabelUse,
@@ -20,6 +25,7 @@ from app.models import (
     SalesCheck,
     SimilarityFailure,
     User,
+    Warehouse,
 )
 from app.rights import CAPABILITIES, license_allows
 from app.security import audit, get_db, require_user
@@ -31,7 +37,9 @@ STAGES = {"idea", "sample", "quality", "hq_review", "production_review"}
 EVENT_KINDS = {"impression", "select", "reject", "cart", "order", "payment"}
 VISION = {
     "method": "dhash-64",
-    "basis": "대표 목록 이미지를 9×8로 맞춘 뒤 회색조로 바꾸고, 각 칸을 오른쪽 칸과 비교한 64비트입니다.",
+    "basis": "대표 목록 이미지를 9×8로 맞춘 뒤 회색조로 바꾸고, 각 칸을 오른쪽 칸과 비교한 64비트입니다. 이 값은 사진 해시 유사도이며 상품 디자인 확률이 아닙니다.",
+    "productMethod": "foreground-silhouette-color",
+    "productMethodPromoted": False,
     "threshold": 0.75,
     "limit": 4,
     "secondary": {"design": 30, "size": 25, "color": 15, "price": 20, "material": 10},
@@ -494,11 +502,26 @@ def create_proposal(body: ProposalIn, db: Session = Depends(get_db), user: User 
     return {"id": item.id, "applied": False}
 
 
+def evaluation_report() -> dict | None:
+    path = Path(__file__).resolve().parents[3] / "data" / "vision-eval.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def learning_reason() -> str:
+    report = evaluation_report()
+    if report is None or not report.get("improvedOnEvaluation"):
+        return "독립 평가가 개선을 입증하지 않아 추천 기준을 바꾸지 않습니다."
+    return "독립 평가가 있어도 운영자 승인 전에는 추천 기준을 바꾸지 않습니다."
+
+
 @router.post("/arkaon/apply")
 def apply_learning(db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.write"))):
-    audit(db, "arkaon-apply", "거부", "검증과 승인 전에는 추천 기준을 반영하지 않습니다.", user)
+    reason = learning_reason()
+    audit(db, "arkaon-apply", "거부", reason, user)
     db.commit()
-    raise HTTPException(status_code=409, detail="검증과 승인 전에는 추천 기준을 반영하지 않습니다.")
+    raise HTTPException(status_code=409, detail=reason)
 
 
 @router.post("/arkaon/proposals/{proposal_id}/apply")
@@ -509,7 +532,108 @@ def apply_proposal(proposal_id: str, db: Session = Depends(get_db), user: User =
     if item.changes_price or item.changes_stock or item.changes_payment or item.changes_license:
         reason = "상품가격, 재고, 결제금액, 라이선스 권한은 추천 학습으로 바꾸지 않습니다."
     else:
-        reason = "검증과 승인 전에는 추천 기준을 반영하지 않습니다."
+        reason = learning_reason()
     audit(db, "arkaon-apply", "거부", reason, user, after={"id": item.id})
     db.commit()
     raise HTTPException(status_code=409, detail=reason)
+
+
+class DomesticIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    supplyPath: str
+    sourceHandle: str | None = None
+    usPrice: float | None = None
+    images: list | None = None
+
+
+@router.get("/arkaon/core")
+def arkaon_core(user: User = Depends(require_user("arkaon.read"))):
+    return probe_core()
+
+
+@router.get("/arkaon/platforms/{platform_id}")
+def platform_boundary(platform_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("arkaon.read"))):
+    if platform_id != get_settings().arkaon_platform_id:
+        audit(db, "arkaon-platform", "거부", "다른 플랫폼의 비공개 정보는 제공하지 않습니다.", user, after={"platformId": platform_id})
+        db.commit()
+        raise HTTPException(status_code=403, detail="다른 플랫폼의 고객, 계약, 가격, 매출 정보는 제공하지 않습니다.")
+    return {"platformId": platform_id, "customers": None, "contracts": None, "prices": None, "revenue": None}
+
+
+@router.get("/arkaon/evaluation")
+def arkaon_evaluation(user: User = Depends(require_user("arkaon.read"))):
+    report = evaluation_report()
+    if report is None:
+        return {"recorded": False, "applied": False, "submittedForApproval": False, "coreConnected": False}
+    return {
+        "recorded": True,
+        "pairs": report.get("pairs"),
+        "trainPairs": report.get("trainPairs"),
+        "evaluationPairs": report.get("evaluationPairs"),
+        "dhashAt75": report.get("dhashAt75", {}).get("evaluation"),
+        "productLocal": report.get("productLocal", {}).get("evaluation"),
+        "improvedOnEvaluation": report.get("improvedOnEvaluation"),
+        "submittedForApproval": report.get("submittedForApproval"),
+        "applied": False,
+        "reason": report.get("reason"),
+        "falseFriends": report.get("falseFriends"),
+        "coreConnected": False,
+    }
+
+
+@router.get("/staging/readiness")
+def staging_readiness(db: Session = Depends(get_db), user: User = Depends(require_user("catalog.read"))):
+    db.execute(select(func.count()).select_from(Product))
+    return {
+        "renderApplied": False,
+        "paidResourcesCreated": False,
+        "databaseResponding": True,
+        "renderDatabaseCreated": False,
+        "previewApiBaseConfigured": False,
+        "arkaonCoreConfigured": bool(get_settings().arkaon_core_url.strip()),
+        "mfa": "첫 로그인에서 비밀번호 변경과 다중인증 확인이 필요합니다.",
+        "backup": "python -m app.backup export|restore",
+        "productionDeploy": False,
+    }
+
+
+@router.post("/sales/resolve")
+def resolve_sale(body: CartIn, db: Session = Depends(get_db), user: User = Depends(require_user("sales.read"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productHandle)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    found = db.execute(
+        select(Inventory, Warehouse)
+        .join(Warehouse, Inventory.warehouse_id == Warehouse.id)
+        .where(Inventory.product_id == product.id, Inventory.status == "confirmed", Inventory.quantity > 0)
+    ).all()
+    warehouses = [{"name": warehouse.name, "quantity": inventory.quantity} for inventory, warehouse in found]
+    if not body.explicitChoice:
+        reason = "고객이 명시적으로 선택하기 전에는 주문 후보로 넘기지 않습니다."
+    elif not warehouses:
+        reason = "같은 상품의 확인 재고가 없습니다. 다른 판매처는 등록되어 있지 않습니다."
+    else:
+        reason = "확인 재고는 있으나 국내 판매가격이 없어 주문 후보로 넘기지 않습니다."
+    return {
+        "handle": product.handle,
+        "sameProduct": warehouses,
+        "otherChannels": [],
+        "orderCandidate": False,
+        "payment": False,
+        "reason": reason,
+    }
+
+
+@router.post("/domestic-products")
+def create_domestic_product(body: DomesticIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.supplyPath not in {"licensed_manufacture", "label_application", "oem", "odm"}:
+        raise HTTPException(status_code=422, detail="국내 생산 구분이 올바르지 않습니다.")
+    if body.sourceHandle or body.usPrice is not None or body.images:
+        audit(db, "domestic-product", "거부", "미국 본사 상품의 이미지와 가격을 국내 생산 상품에 옮기지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="미국 본사 상품의 이미지와 가격을 국내 생산 상품에 옮기지 않습니다.")
+    item = DomesticProduct(title=body.title.strip(), supply_path=body.supplyPath, us_price=None, images=[], source_handle=None)
+    db.add(item)
+    audit(db, "domestic-product", "허용", "국내 생산 식별정보만 기록했습니다. 생산 지시는 포함되지 않습니다.", user, after={"supplyPath": body.supplyPath})
+    db.commit()
+    return {"id": item.id, "supplyPath": item.supply_path, "usPrice": None, "images": [], "sourceHandle": None}

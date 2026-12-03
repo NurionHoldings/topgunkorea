@@ -32,6 +32,12 @@ services:
         value: "8"
       - key: CORS_ORIGINS
         sync: false
+      - key: ARKAON_CORE_URL
+        sync: false
+      - key: ARKAON_PLATFORM_ID
+        value: topgunkorea
+      - key: ARKAON_PLATFORM_KEY
+        sync: false
 databases:
   - name: topgunkorea-db-staging
     plan: basic-256mb
