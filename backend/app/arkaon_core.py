@@ -192,6 +192,18 @@ def match_image(title: str, image: bytes) -> dict:
     except (httpx.HTTPError, ValueError) as exc:
         return {**empty, "reason": "이미지 분석에 연결하지 못했습니다. 수동 등록은 유지됩니다.", "evidence": {"error": exc.__class__.__name__}}
     executed = response.status_code == 200 and payload.get("visionModelExecuted") is True and payload.get("published") is False
+    if executed and payload.get("conflict") is True:
+        return {
+            **empty,
+            "connected": True,
+            "visionModelExecuted": True,
+            "conflict": True,
+            "autoMatch": False,
+            "autoLayout": False,
+            "operatorReview": True,
+            "requestId": payload.get("requestId"),
+            "reason": payload.get("reason") or "입력된 상품 유형과 이미지 분석 결과가 일치하지 않습니다.",
+        }
     if not executed:
         return {**empty, "requestId": payload.get("requestId"), "reason": "모델 실행이 완료되지 않아 분석 완료로 기록하지 않습니다."}
     proposals = []

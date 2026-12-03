@@ -1,0 +1,2199 @@
+{
+  "products": 181,
+  "titleTyped": 91,
+  "previouslyUntyped": {
+    "confirmed": 21,
+    "needs_review": 69,
+    "unknown": 0
+  },
+  "counts": {
+    "confirmed": 48,
+    "needs_review": 133,
+    "unknown": 0
+  },
+  "confirmationRate": 0.2652,
+  "accuracy": null,
+  "catalogChanged": false,
+  "vectorsCommitted": false,
+  "rows": [
+    {
+      "productId": "limited-edition-miss-top-gun®-ma-1-bomber-jacket-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "limited-edition-top-gun®-premium-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "miss-top-gun®-b-15-flight-bomber-jacket-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "miss-top-gun®-b-15-flight-bomber-jacket-with-patches-limited-edition",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "miss-top-gun®-long-leather-jacket",
+      "status": "confirmed",
+      "family": "leather",
+      "candidates": [
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "miss-top-gun®-ma-1-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "miss-top-gun®-ma-1-bomber-jacket-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "miss-top-gun®-the-flying-legend-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "official-miss-top-gun®-leather-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun-flying-legend-hoodie",
+      "status": "confirmed",
+      "family": "hoodie",
+      "candidates": [
+        "hoodie"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun-sample-bomber",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "글에는 유형이 있으나 사진 교차 검증이 없습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-flight-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-cap-3",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-cap-copy",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-3d-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-air-force-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-ma-1-nylon-bomber-jacket-with-removable-hood-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-elite-pilot-school-tee-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cargo-classic-pant",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cargo-shorts-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cargo-pilot-short-with-patches-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cargo-classic-short-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "tee"
+      ],
+      "reasons": [
+        "사진마다 유형이 다릅니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-come-fly-with-me-3d-logo-tee",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-come-fly-with-me-ultra-soft-logo-tee",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-vintage-distressed-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-hat",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "copy-of-top-gun®-eagle-nylon-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-t-shirt",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-naval-air-station-tee-copy",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-expedition-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-fear-the-goat-teddy-crewneck",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-flying-legend-lightweight-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-hawaii",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-hawaiian-short-sleeve-shirt-2607",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-wing-hat-copy",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-classic-vintage-military-shirt-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-m65-military-vintage-quilted-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-map-crewneck",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-flying-leyend-tee-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-strike-fighter-tee-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-shark-varsity-jacket-copy-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun-official-patches-ma-1-nylon-b",
+      "status": "confirmed",
+      "family": "bomber",
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-the-flying-legend-tee-copy",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-propeller-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-saigon-tiger-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-satin-eagle-hat",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-satin-eagle-varsity-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-stainless-steel-coffee-travel-mug",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-stainless-steel-coffee-travel-mug-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-the-flying-legend-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-the-flying-legend-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-the-flying-legend-crewneck",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-tomcat-coffee-mug",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "tee"
+      ],
+      "reasons": [
+        "사진마다 유형이 다릅니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-t-shirt-copy",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-heritage-polo-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-eagle-flying-legend-polo",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-eagle-flying-legend-polo-copy",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-flying-leyend-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-eagle-wing-polo-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-new-vintage-logo-tee-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-wings-hat",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-you-can-find-me-here-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-1-0-official-kids-leather-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-3d-logo-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-3d-wings-logo-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-aviation-pioneer-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-aviator-luxury-bomber",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-polarized-aviator-rivet-sunglasses-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-b-15-mens-heavy-duty-flight-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-backpack-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-backpack-with-patches-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-beanie-hat",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-blood-chit-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-bloodchit-varsity-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-canvas-backpack-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-canvas-duffle-bag",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cap-with-logo",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cap-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-chevron-eau-de-toilette-gift-set",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-cap-1",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-mens-zip-up-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "hoodie",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-classic-military-shirt",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-victory-confirmed-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-backpack-with-patches",
+      "status": "confirmed",
+      "family": "bag",
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-leather-jacket-with-removable-mouton-collar",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-premium-scuba",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-victory-confirmed-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-customizable-military-dog-tag-necklace",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-cwu-45-flight-jacket-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-dog-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-double-trouble-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "hoodie"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-embroidered-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-embroidered-logo-crewneck-copy-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-flying-tigers-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-flying-tigers-backpack-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-flying-tigers-cwu-45",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-force-cwu-45-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-grim-reapers-scuba-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-keep-em-flying-racer-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "leather"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-wingman-hoodie",
+      "status": "confirmed",
+      "family": "hoodie",
+      "candidates": [
+        "hoodie"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-b-15-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-beanie-hat",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-flying-legend-varsity-jacket-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-ma-1-aviator-bomber",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-pu-aviator-bomber",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-3d-logo-tee",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-atlantic-fleet-nylon-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-coronado-nylon-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-flying-legend-lightweight-nylon-jacket",
+      "status": "confirmed",
+      "family": "bomber",
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-satin-eagle-varsity-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-the-flying-legend-varsity-jacket-copy-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-the-flying-legend-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-the-flying-legend-varsity-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-shark-varsity-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "copy-of-top-gun®-kids-the-flying-legend-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-leather-conditioner",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-and-flag-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-beanie-hat",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-cap",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-ceramic-coffee-mug-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "사진마다 유형이 다릅니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-coffee-mug-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "사진마다 유형이 다릅니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-logo-coffee-mug",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "사진마다 유형이 다릅니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-ma-1-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-ma-1-nylon-bomber-jacket-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-reversible-ma-1-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "hat",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-ma-1-nylon-bomber-jacket-with-removable-hoodie-limited-edition",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "hoodie",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-kids-atlantic-fleet-nylon-jacket-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-mens-cologne",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-mens-sport-performance-underwear-2-pack",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-military-instructor-shirt-long-sleeves",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-m65-vintage-military-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-military-jacket-with-2-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "사진마다 유형이 다릅니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-military-shirt-eagle",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-military-shirt-saigon",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-miss-tg1-official-signature-series-jacket-1-0",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-n-2b-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-n3-b-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-logo-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-no-points-for-second-place-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-official-b-15-mens-flight-bomber-jacket-with-patches",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-official-cap-with-scrambled-eggs-embroidery",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-official-military-g-1-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-official-signature-series-jacket-1-0",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-official-signature-series-jacket-2-0",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-official-signature-series-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-originals-cuffed-beanie",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-parka-jacket-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber"
+      ],
+      "reasons": [
+        "사진에서만 유형 후보가 보여 확정하지 않습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-performance-t-shirt",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-pilot-bag",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-polarized-aviator-runway-sunglasses",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-coronado-premium-nylon-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-quilted-winter-hat",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-quilted-zip-up-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-quilted-zip-hoodie-with-patch",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-rain-stain-repellent",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-ribbed-cuffed-fur-lined-beanie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-rivet-cologne",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-rivet-eau-de-toilette-gift-set",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-short-leather-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-short-leather-jacket-1",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-stainless-steel-bottle",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-steamer-pursuit-squadron-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-stearman-pursuit-squadron-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-super-vintage-fur-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-teddy-bear-keychain",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "hat",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-texas-backpack",
+      "status": "confirmed",
+      "family": "bag",
+      "candidates": [
+        "bag"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-tie-dye-pullover-hoodie",
+      "status": "confirmed",
+      "family": "hoodie",
+      "candidates": [
+        "hoodie"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-top-speed-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-topspeed-crewneck",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-topspeed-flight-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-topspeed-scuba-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vegan-bomber-shearling-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "leather"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-victory-vintage-crewneck",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-victory-vintage-hoodie",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hoodie",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-official-signature-series-leather-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-top-hook-jacket-copy",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-womens-vegan-leather-bomber-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bomber",
+        "hat",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-3d-logo-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-aviation-pioneer-tee",
+      "status": "confirmed",
+      "family": "tee",
+      "candidates": [
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    },
+    {
+      "productId": "top-gun®-vintage-official-signature-series-jacket",
+      "status": "needs_review",
+      "family": null,
+      "candidates": [
+        "bag",
+        "bomber",
+        "leather",
+        "tee"
+      ],
+      "reasons": [
+        "상품 정보와 사진의 유형이 다르거나 유형이 여러 개입니다."
+      ]
+    },
+    {
+      "productId": "unisex-top-gun®-cap-black",
+      "status": "confirmed",
+      "family": "hat",
+      "candidates": [
+        "hat"
+      ],
+      "reasons": [
+        "상품 정보의 유형과 사진의 유형이 같습니다."
+      ]
+    }
+  ]
+}

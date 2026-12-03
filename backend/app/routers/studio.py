@@ -38,6 +38,13 @@ class DraftPatch(BaseModel):
     description: str | None = None
 
 
+class JudgmentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    otherHandle: str
+    judgment: str
+    note: str = ""
+
+
 class BatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     products: list[DraftIn]
@@ -311,6 +318,18 @@ def index_match(draft_id: str, db: Session = Depends(get_db), user: User = Depen
     audit(db, "studio-index", "허용" if result["visionModelExecuted"] else "거부", result["reason"], user)
     db.commit()
     return result
+
+
+@router.post("/drafts/{draft_id}/judgments")
+def judge_draft(draft_id: str, body: JudgmentIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    allowed = {"same-product", "color-variant", "similar-design", "different-type"}
+    if body.judgment not in allowed:
+        raise HTTPException(status_code=422, detail="사람 검토 구분이 올바르지 않습니다.")
+    item = _draft(db, draft_id)
+    db.add(StudioNote(domestic_product_id=item.id, kind="human_judgment", note=f"{body.judgment}:{body.otherHandle}:{body.note}", applied=False))
+    audit(db, "studio-judgment", "허용", "사람 검토는 저장만 하고 자동 적용하지 않습니다.", user)
+    db.commit()
+    return {"recorded": True, "applied": False, "accuracy": None, "humanLabeled": True}
 
 
 @router.post("/drafts/{draft_id}/matches")

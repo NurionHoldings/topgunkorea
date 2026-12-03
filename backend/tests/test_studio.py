@@ -100,6 +100,10 @@ def test_studio_edits_photos_without_publishing(application, client):
         assert index_body["purchasable"] is False and index_body["licenseProof"] is False and index_body["sameProduct"] is False
         if not index_body["visionModelExecuted"]:
             assert index_body["manualRegistration"] is True and index_body["proposals"] == []
+        judged = client.post(f"/api/studio/drafts/{draft_id}/judgments", headers=headers, json={
+            "otherHandle": "top-gun-sample-bomber", "judgment": "similar-design", "note": "사람이 유사 디자인으로 보았습니다.",
+        })
+        assert judged.status_code == 200 and judged.json()["accuracy"] is None and judged.json()["applied"] is False
         decision = client.post(f"/api/studio/matches/{proposed.json()['proposals'][0]['id']}/decision", headers=headers, json={"decision": "reject"})
         assert decision.json()["public"] is False and decision.json()["learningApplied"] is False
         preview = client.get(f"/api/studio/drafts/{draft_id}/preview", headers=headers).json()

@@ -38,6 +38,7 @@ export default function AdminConsole({
   generatedAt: string;
 }) {
   const [panel, setPanel] = useState("products");
+  const [layoutMode, setLayoutMode] = useState("us_only");
   const [query, setQuery] = useState("");
   const [apiBase, setApiBase] = useState(process.env.NEXT_PUBLIC_API_BASE || "");
   const [email, setEmail] = useState("");
@@ -270,6 +271,7 @@ export default function AdminConsole({
           ["arkaon", "아르카온"],
           ["switch", "전환"],
           ["studio", "스튜디오"],
+          ["layout", "비공개 배치"],
           ["audit", "감사기록"],
         ].map(([id, label]) => (
           <button type="button" key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>{label}</button>
@@ -398,6 +400,23 @@ export default function AdminConsole({
           <p>국내 촬영본은 미국 본사 이미지 저장소와 분리합니다. 원본 바이트는 보존하고 색을 바꾸지 않습니다. WebP 변환기는 아직 연결하지 않았습니다.</p>
           <p>승인된 국내 대응 상품이 없습니다. 가상 가격과 배송기간은 저장하지 않습니다.</p>
           <button type="button" onClick={() => refuse("상품 전환", "/api/placements/none/apply")}>공개 전환 시도</button>
+        </div>
+      ) : null}
+
+      {panel === "layout" ? (
+        <div className="facts wide">
+          <p>배치 위치는 홈 3곳, 컬렉션 49곳, 상품 181곳입니다. 이 화면은 비공개 시뮬레이션이며 공개 홈페이지를 바꾸지 않습니다.</p>
+          <p>
+            {([["us_only", "미국 오리지널만"], ["both", "동시 노출"], ["korea_first", "국내 우선"], ["korea_switch", "국내 전환"]] as const).map(([mode, label]) => (
+              <button type="button" key={mode} onClick={() => setLayoutMode(mode)}>{label}</button>
+            ))}
+            <button type="button" onClick={() => setLayoutMode("us_only")}>이전 배치로 복구</button>
+          </p>
+          <p>현재 비공개 화면: {layoutMode === "us_only" ? "미국 오리지널만" : layoutMode === "both" ? "미국·국내 동시" : layoutMode === "korea_first" ? "국내 생산 우선" : "국내 전환"}</p>
+          <p>변경 전 · {products[0] ? products[0].title : "미국 오리지널"} · 본사 상품정보 유지 · {products[0]?.price != null ? formatUsd(products[0].price) : "미확인"}</p>
+          {layoutMode === "us_only" ? <p>국내 생산 상품은 이 화면에서 보이지 않습니다.</p> : (
+            <p>변경 후 · 국내 생산 대응 상품 · SKU 미확정 · 가격 미확인 · 재고 미확인 · 원산지 미확인 · 공개 홈페이지 반영 HOLD</p>
+          )}
         </div>
       ) : null}
 
