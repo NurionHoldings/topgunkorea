@@ -93,6 +93,13 @@ def test_studio_edits_photos_without_publishing(application, client):
         assert blocked.status_code == 409
         proposed = client.post(f"/api/studio/drafts/{draft_id}/match-proposals", headers=headers)
         assert proposed.status_code == 200 and proposed.json()["customerVisible"] is False and proposed.json()["imageModel"] is False
+        indexed = client.post(f"/api/studio/drafts/{draft_id}/index-match", headers=headers)
+        assert indexed.status_code == 200, indexed.text
+        index_body = indexed.json()
+        assert index_body["published"] is False and index_body["material"] == "미확인" and index_body["origin"] == "미확인"
+        assert index_body["purchasable"] is False and index_body["licenseProof"] is False and index_body["sameProduct"] is False
+        if not index_body["visionModelExecuted"]:
+            assert index_body["manualRegistration"] is True and index_body["proposals"] == []
         decision = client.post(f"/api/studio/matches/{proposed.json()['proposals'][0]['id']}/decision", headers=headers, json={"decision": "reject"})
         assert decision.json()["public"] is False and decision.json()["learningApplied"] is False
         preview = client.get(f"/api/studio/drafts/{draft_id}/preview", headers=headers).json()

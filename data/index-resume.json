@@ -1,0 +1,20 @@
+{
+  "platformId": "topgunkorea",
+  "products": 181,
+  "stored": 0,
+  "skipped": 1743,
+  "failed": 0,
+  "missing": 0,
+  "seconds": 2.3,
+  "index": {
+    "products": 181,
+    "images": 1698,
+    "failures": 0,
+    "diskBytes": 68171290,
+    "vectorsPublic": false
+  },
+  "vectorsCommitted": false,
+  "domesticClothingPhotos": "0/35",
+  "accuracy": null,
+  "dhashReplaced": false
+}

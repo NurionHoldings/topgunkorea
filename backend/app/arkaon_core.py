@@ -1,3 +1,5 @@
+import base64
+
 import httpx
 
 from app.config import get_settings
@@ -153,6 +155,68 @@ def link_commerce() -> dict:
         "healthIsNotAnalysis": True,
         "status": response.status_code,
         "reason": "상품 분석 응답의 엔진 버전과 요청 번호를 확인했습니다." if proved else "건강 확인과 다른 상품 분석 응답이 아닙니다.",
+    }
+
+
+def match_image(title: str, image: bytes) -> dict:
+    settings = get_settings()
+    empty = {
+        "connected": False,
+        "visionModelExecuted": False,
+        "published": False,
+        "customerVisible": False,
+        "sameProduct": False,
+        "purchasable": False,
+        "licenseProof": False,
+        "material": "미확인",
+        "origin": "미확인",
+        "manualRegistration": True,
+        "identityThreshold": None,
+        "proposals": [],
+    }
+    url = settings.arkaon_core_url.strip().rstrip("/")
+    if not url:
+        return {**empty, "reason": "본체 주소가 없습니다. 수동 등록은 유지됩니다."}
+    try:
+        response = httpx.post(
+            f"{url}/v1/commerce/match",
+            json={"title": title, "imageBase64": base64.b64encode(image).decode("ascii")},
+            headers={
+                "X-Platform-Id": settings.arkaon_platform_id,
+                "Authorization": f"Bearer {settings.arkaon_platform_key}",
+                "Content-Type": "application/json",
+            },
+            timeout=120,
+        )
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {**empty, "reason": "이미지 분석에 연결하지 못했습니다. 수동 등록은 유지됩니다.", "evidence": {"error": exc.__class__.__name__}}
+    executed = response.status_code == 200 and payload.get("visionModelExecuted") is True and payload.get("published") is False
+    if not executed:
+        return {**empty, "requestId": payload.get("requestId"), "reason": "모델 실행이 완료되지 않아 분석 완료로 기록하지 않습니다."}
+    proposals = []
+    for item in payload.get("proposals") or []:
+        if item.get("sameProduct") or item.get("purchasable") or item.get("licenseProof"):
+            continue
+        proposals.append({
+            "handle": item.get("handle"),
+            "scores": item.get("scores") if isinstance(item.get("scores"), dict) else {},
+            "basis": item.get("basis"),
+            "slots": item.get("slots") or [],
+            "sameProduct": False,
+            "purchasable": False,
+            "licenseProof": False,
+        })
+    return {
+        **empty,
+        "connected": True,
+        "visionModelExecuted": True,
+        "manualRegistration": True,
+        "requestId": payload.get("requestId"),
+        "blockedCount": payload.get("blockedCount"),
+        "independent": payload.get("independent"),
+        "reason": payload.get("reason"),
+        "proposals": proposals[:4],
     }
 
 

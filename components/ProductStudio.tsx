@@ -64,7 +64,17 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
     if (categoryMode === "auto") {
       await fetch(`${base}/api/studio/drafts/${payload.id}/classify`, { method: "POST", headers });
     }
-    onNotice("초안만 저장했습니다. 라이선스 미확정 상태라 공개 판매로 올리지 않습니다.");
+    let analysis = "이미지 모델이 꺼져 있으면 분석 완료로 기록하지 않습니다. 수동 등록은 유지됩니다.";
+    if (files.front) {
+      const matched = await fetch(`${base}/api/studio/drafts/${payload.id}/index-match`, { method: "POST", headers });
+      const result = await matched.json().catch(() => ({}));
+      if (matched.ok && result.visionModelExecuted) {
+        analysis = `분석 요청 ${result.requestId}. 대응 후보 ${(result.proposals || []).length}건은 제안입니다. 공개하지 않습니다.`;
+      } else {
+        analysis = result.reason || result.detail || analysis;
+      }
+    }
+    onNotice(`초안만 저장했습니다. ${analysis}`);
   }
 
   async function saveBatch() {
@@ -91,6 +101,7 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
       <p>라이선스 미확정 · 공개 판매 차단</p>
       <p>상품 분석은 건강 확인과 별도입니다. 엔진 버전과 요청 번호가 없으면 연결로 보지 않습니다.</p>
       <p>이미지 모델을 실행하지 않으면 사진 분석 완료로 보지 않습니다.</p>
+      <p>소재와 원산지는 직원이 확인합니다. 배치 제안은 공개 홈페이지를 바꾸지 않습니다.</p>
       <button type="button" onClick={async () => {
         if (!apiBase.trim() || !token) {
           onNotice("상품 분석 API에 연결하지 못했습니다. 건강 확인만으로는 연결로 보지 않습니다.");
@@ -103,6 +114,13 @@ export default function ProductStudio({ apiBase, token, onNotice }: { apiBase: s
         const payload = await response.json().catch(() => ({}));
         onNotice(payload.reason || "상품 분석 응답이 없습니다.", payload.connected ? "허용" : "거부");
       }}>상품 분석 연결 확인</button>
+      <button type="button" onClick={async () => {
+        if (!apiBase.trim() || !token) {
+          onNotice("이미지 모델이 꺼져 있으면 분석 완료로 기록하지 않습니다. 수동 등록은 유지됩니다.");
+          return;
+        }
+        onNotice("상품 등록 초안을 저장하면 서버에서 인덱스와 비교합니다. 이 버튼만으로는 사진을 올리지 않습니다.");
+      }}>인덱스 비교</button>
       <p>합성 이미지 시험만으로는 실제 의류 편집을 완료로 보지 않습니다.</p>
       <fieldset>
         <legend>등록 방식</legend>

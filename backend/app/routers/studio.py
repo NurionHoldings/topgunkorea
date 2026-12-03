@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.arkaon_core import match_image
 from app.korea_store import ROOT, adapter_status, quarantine, save_derived, save_product_original, write_metadata
 from app.models import CatalogSlot, Collection, DomesticProduct, IdentityLock, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, SlotAssignment, StudioNote, User
 from app.security import audit, get_db, require_user
@@ -295,6 +296,21 @@ def match_proposals(draft_id: str, db: Session = Depends(get_db), user: User = D
     audit(db, "studio-match", "허용", "매칭은 제안입니다. 공개 페이지에 올리지 않습니다.", user)
     db.commit()
     return {"proposals": proposals, "independent": independent, "imageModel": False, "customerVisible": False}
+
+
+@router.post("/drafts/{draft_id}/index-match")
+def index_match(draft_id: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    item = _draft(db, draft_id)
+    asset = db.scalars(select(KoreaAsset).where(KoreaAsset.domestic_product_id == item.id, KoreaAsset.kind == "original", KoreaAsset.role == "front")).first()
+    if asset is None:
+        raise HTTPException(status_code=422, detail="정면 사진이 없으면 인덱스와 비교하지 않습니다.")
+    path = ROOT / asset.storage_key.removeprefix("korea/")
+    result = match_image(item.title, path.read_bytes())
+    if not result["visionModelExecuted"]:
+        db.add(StudioNote(domestic_product_id=item.id, kind="analysis_failure", note=result["reason"], applied=False))
+    audit(db, "studio-index", "허용" if result["visionModelExecuted"] else "거부", result["reason"], user)
+    db.commit()
+    return result
 
 
 @router.post("/drafts/{draft_id}/matches")

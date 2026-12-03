@@ -1,0 +1,170 @@
+{
+  "sourceHandle": "limited-edition-miss-top-gun®-ma-1-bomber-jacket-with-patches",
+  "catalogSha256": "8782194f37e6a9deccb5fe25537a49c167cba76bccb6484bc8167b4a690176cc",
+  "indexStatus": 200,
+  "index": {
+    "requestId": "90079cfb-edc8-4993-874a-f515b91903d5",
+    "products": 181,
+    "images": 1698,
+    "failures": 0,
+    "diskBytes": 68171290,
+    "vectorsPublic": false,
+    "visionModelExecuted": false,
+    "productImplementationHold": true
+  },
+  "otherPlatform": 403,
+  "matchStatus": 200,
+  "matchRequestHeader": "1a001878-7d0b-43d8-828e-3de1fff9745a",
+  "match": {
+    "requestId": "1a001878-7d0b-43d8-828e-3de1fff9745a",
+    "engine": "arkaon-commerce-intelligence",
+    "version": "v1",
+    "productImplementationHold": true,
+    "visionModelExecuted": true,
+    "published": false,
+    "blockedCount": 59,
+    "untypedCount": 90,
+    "independent": false,
+    "identityThreshold": null,
+    "reason": "같은 유형 안에서 표시 순서를 정했습니다. 점수는 같은 상품이나 라이선스 증명이 아닙니다.",
+    "proposalCount": 4,
+    "proposals": [
+      {
+        "handle": "limited-edition-miss-top-gun®-ma-1-bomber-jacket-with-patches",
+        "scores": {
+          "clip": 1.0,
+          "fashion": 1.0,
+          "dino": 1.0
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 8,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      },
+      {
+        "handle": "miss-top-gun®-ma-1-bomber-jacket-with-patches",
+        "scores": {
+          "clip": 0.955816,
+          "fashion": 0.942783,
+          "dino": 0.971174
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 7,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      },
+      {
+        "handle": "miss-top-gun®-b-15-flight-bomber-jacket-with-patches-limited-edition",
+        "scores": {
+          "clip": 0.966346,
+          "fashion": 0.920977,
+          "dino": 0.965887
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 7,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      },
+      {
+        "handle": "top-gun®-ma-1-nylon-bomber-jacket-with-patches",
+        "scores": {
+          "clip": 0.962642,
+          "fashion": 0.919537,
+          "dino": 0.932843
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 7,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      }
+    ]
+  },
+  "hatStatus": 200,
+  "hat": {
+    "requestId": "29bd0d0d-5a70-4c99-b98c-b041b9ccabcd",
+    "engine": "arkaon-commerce-intelligence",
+    "version": "v1",
+    "productImplementationHold": true,
+    "visionModelExecuted": true,
+    "published": false,
+    "blockedCount": 67,
+    "untypedCount": 90,
+    "independent": false,
+    "identityThreshold": null,
+    "reason": "같은 유형 안에서 표시 순서를 정했습니다. 점수는 같은 상품이나 라이선스 증명이 아닙니다.",
+    "proposalCount": 4,
+    "proposals": [
+      {
+        "handle": "top-gun®-logo-cap",
+        "scores": {
+          "clip": 0.763261,
+          "fashion": 0.665394,
+          "dino": 0.104684
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 4,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      },
+      {
+        "handle": "top-gun®-cap-with-patches",
+        "scores": {
+          "clip": 0.790131,
+          "fashion": 0.664666,
+          "dino": 0.151844
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 6,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      },
+      {
+        "handle": "top-gun®-coronado-hat",
+        "scores": {
+          "clip": 0.794543,
+          "fashion": 0.659753,
+          "dino": 0.091704
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 5,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      },
+      {
+        "handle": "top-gun®-cap-with-logo",
+        "scores": {
+          "clip": 0.797584,
+          "fashion": 0.627942,
+          "dino": 0.094181
+        },
+        "basis": "same-family-display-order",
+        "slotCount": 4,
+        "sameProduct": false,
+        "purchasable": false,
+        "licenseProof": false,
+        "hasVector": false
+      }
+    ]
+  },
+  "layout": {
+    "status": 200,
+    "requestId": "87d4371c-4aaf-4f6f-85ec-48d60492b56c",
+    "mode": "korea_first",
+    "published": false,
+    "customerVisible": false
+  }
+}
