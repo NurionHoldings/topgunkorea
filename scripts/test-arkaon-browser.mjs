@@ -69,6 +69,8 @@ try{
  await admin.getByRole("button",{name:"사업 운영"}).click();
  const business=admin.locator(".facts.wide");
  assert.match(await business.innerText(),/검토 필요/);
+ assert.match(await business.innerText(),/서버 세션이 없으면 검토 진행률을 불러오지 않습니다/);
+ assert.match(await business.innerText(),/이어서 검토/);
  assert.match(await business.innerText(),/정확도는 표시하지 않습니다/);
  assert.match(await business.innerText(),/계산 결과 미확인/);
  await business.getByRole("button",{name:"가상 예시"}).click();

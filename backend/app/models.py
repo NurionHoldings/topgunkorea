@@ -488,6 +488,18 @@ class IdentityLock(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class WorkRecord(Base):
+    __tablename__ = "work_records"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    kind: Mapped[str] = mapped_column(String(40), index=True)
+    subject: Mapped[str] = mapped_column(String(300), index=True)
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict)
+    actual: Mapped[bool] = mapped_column(Boolean, default=False)
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class StudioNote(Base):
     __tablename__ = "studio_notes"
 

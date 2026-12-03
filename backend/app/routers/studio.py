@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.arkaon_core import match_image
 from app.korea_store import ROOT, adapter_status, quarantine, save_derived, save_product_original, write_metadata
-from app.models import CatalogSlot, Collection, DomesticProduct, IdentityLock, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, SlotAssignment, StudioNote, User
+from app.models import AuditEvent, CatalogSlot, Collection, DomesticProduct, IdentityLock, KoreaAsset, KoreaCollectionLink, Placement, PlacementEvent, Product, ProductMatch, SlotAssignment, StudioNote, User, WorkRecord
 from app.security import audit, get_db, require_user
 from app.studio_classify import families, propose_collections
 from app.studio_edit import prepare
@@ -17,6 +17,8 @@ router = APIRouter(prefix="/api/studio")
 SKU = re.compile(r"KR-[A-Z0-9-]{3,32}")
 SHOTS = {"front", "back", "side", "patch", "material", "label", "worn"}
 MODES = {"us_only", "both", "korea_first", "korea_switch"}
+WORK_KINDS = {"readiness", "business-input", "image-check", "test-order"}
+ORDER_STATES = ("draft", "picked", "packed", "handed")
 
 
 class DraftIn(BaseModel):
@@ -36,6 +38,30 @@ class DraftPatch(BaseModel):
     color: str | None = None
     material: str | None = None
     description: str | None = None
+
+
+class WorkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: str
+    subject: str
+    payload: dict
+    actual: bool = False
+
+
+class ImageCheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    productId: str
+    families: list[str]
+
+
+class TestOrderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    productId: str
+
+
+class AdvanceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pay: bool = False
 
 
 class TypeDecisionIn(BaseModel):
@@ -328,6 +354,118 @@ def index_match(draft_id: str, db: Session = Depends(get_db), user: User = Depen
     audit(db, "studio-index", "허용" if result["visionModelExecuted"] else "거부", result["reason"], user)
     db.commit()
     return result
+
+
+def image_type_agreement(families: list[str]) -> dict:
+    names = [item for item in families if item]
+    if len(names) < 2:
+        return {"imageTypeChecked": False, "agreement": "미확인", "conflict": None, "appliedToRecommender": False, "visionModelExecuted": False, "accuracy": None}
+    conflict = len(set(names)) > 1
+    return {
+        "imageTypeChecked": True,
+        "agreement": "불일치" if conflict else "일치",
+        "conflict": conflict,
+        "families": sorted(set(names)),
+        "appliedToRecommender": False,
+        "visionModelExecuted": False,
+        "accuracy": None,
+    }
+
+
+def _work_view(row: WorkRecord) -> dict:
+    return {"id": row.id, "kind": row.kind, "subject": row.subject, "payload": row.payload, "actual": row.actual, "applied": False, "at": row.created_at.isoformat()}
+
+
+@router.get("/type-decisions")
+def list_type_decisions(db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    events = db.scalars(select(AuditEvent).where(AuditEvent.action == "type-review").order_by(AuditEvent.at.desc())).all()
+    latest: dict[str, dict] = {}
+    for event in events:
+        after = event.after or {}
+        product_id = after.get("productId")
+        if product_id and product_id not in latest:
+            latest[str(product_id)] = {"productId": product_id, "decision": after.get("decision"), "at": event.at.isoformat(), "appliedToRecommender": False}
+    total = db.scalar(select(func.count()).select_from(Product)) or 0
+    pending = db.scalars(select(Product).order_by(Product.title)).all()
+    nxt = next((item.handle for item in pending if item.handle not in latest), None)
+    return {"reviewed": len(latest), "total": total, "accuracy": None, "appliedToRecommender": False, "nextProductId": nxt, "decisions": list(latest.values())}
+
+
+@router.post("/work-records")
+def save_work(body: WorkIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    if body.kind not in WORK_KINDS:
+        raise HTTPException(status_code=422, detail="기록 구분이 올바르지 않습니다.")
+    if any(body.payload.get(name) for name in ("charged", "settled", "createOrder", "activateLicense", "labelApplied", "approved")):
+        audit(db, "work-record", "거부", "승인, 발주, 결제, 정산은 기록으로 실행하지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="승인, 발주, 결제, 정산은 기록으로 실행하지 않습니다.")
+    row = WorkRecord(kind=body.kind, subject=body.subject, payload=body.payload, actual=body.actual, applied=False)
+    db.add(row)
+    audit(db, "work-record", "허용", "입력값을 기록했습니다. 공개 카탈로그와 추천 엔진은 바꾸지 않습니다.", user, after={"kind": body.kind, "subject": body.subject, "actual": body.actual, "applied": False})
+    db.commit()
+    return _work_view(row)
+
+
+@router.get("/work-records")
+def list_work(kind: str, db: Session = Depends(get_db), user: User = Depends(require_user("production.read"))):
+    if kind not in WORK_KINDS:
+        raise HTTPException(status_code=422, detail="기록 구분이 올바르지 않습니다.")
+    rows = db.scalars(select(WorkRecord).where(WorkRecord.kind == kind).order_by(WorkRecord.created_at.desc())).all()
+    latest: dict[str, dict] = {}
+    for row in rows:
+        if row.subject not in latest:
+            latest[row.subject] = _work_view(row)
+    return {"kind": kind, "records": list(latest.values())}
+
+
+@router.post("/image-checks")
+def image_check(body: ImageCheckIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productId)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    result = image_type_agreement(body.families)
+    row = WorkRecord(kind="image-check", subject=product.handle, payload=result, actual=False, applied=False)
+    db.add(row)
+    audit(db, "image-check", "허용", "저장된 사진 유형만 비교했습니다. 모델을 다시 실행하지 않습니다.", user, after={"productId": product.handle, "conflict": result["conflict"]})
+    db.commit()
+    return {**result, "recorded": True, "source": "submitted-families"}
+
+
+@router.post("/test-orders")
+def create_test_order(body: TestOrderIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    product = db.scalars(select(Product).where(Product.handle == body.productId)).one_or_none()
+    if product is None:
+        raise HTTPException(status_code=404, detail="상품이 없습니다.")
+    payload = {"state": "draft", "charged": False, "settled": False, "shipped": False}
+    row = WorkRecord(kind="test-order", subject=product.handle, payload=payload, actual=False, applied=False)
+    db.add(row)
+    db.flush()
+    audit(db, "test-order", "허용", "시험 주문만 만들었습니다. 결제와 정산은 없습니다.", user, after={"id": row.id, "charged": False})
+    db.commit()
+    return {"id": row.id, **payload, "actual": False}
+
+
+@router.post("/test-orders/{order_id}/advance")
+def advance_test_order(order_id: str, body: AdvanceIn, db: Session = Depends(get_db), user: User = Depends(require_user("production.write"))):
+    row = db.get(WorkRecord, order_id)
+    if row is None or row.kind != "test-order":
+        raise HTTPException(status_code=404, detail="시험 주문이 없습니다.")
+    if body.pay:
+        audit(db, "test-order", "거부", "시험 흐름에서는 결제하지 않습니다.", user)
+        db.commit()
+        raise HTTPException(status_code=409, detail="시험 흐름에서는 결제하지 않습니다.")
+    current = str((row.payload or {}).get("state") or "draft")
+    if current not in ORDER_STATES:
+        current = "draft"
+    index = ORDER_STATES.index(current)
+    nxt = ORDER_STATES[min(index + 1, len(ORDER_STATES) - 1)]
+    payload = {"state": nxt, "charged": False, "settled": False, "shipped": nxt == "handed"}
+    row.payload = payload
+    row.actual = False
+    row.applied = False
+    audit(db, "test-order", "허용", "시험 상태만 옮겼습니다. 결제와 정산은 없습니다.", user, after={"id": row.id, "state": nxt, "charged": False})
+    db.commit()
+    return {"id": row.id, **payload, "actual": False}
 
 
 @router.post("/type-decisions")
