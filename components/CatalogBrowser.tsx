@@ -10,11 +10,15 @@ export default function CatalogBrowser({
   categories,
   rate,
   initialCategory = "",
+  title = "전체 상품",
+  banner = null,
 }: {
   products: ProductCardData[];
   categories: CatalogCategory[];
   rate: number;
   initialCategory?: string;
+  title?: string;
+  banner?: string | null;
 }) {
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") || "");
@@ -46,8 +50,20 @@ export default function CatalogBrowser({
 
   return (
     <section className="content shop-page">
-      <p className="eyebrow">OFFICIAL USA CATALOG</p>
-      <h1 className="sectionTitle">SHOP THE COLLECTION.</h1>
+      {banner ? (
+        <div className="collection-hero">
+          <img src={banner} alt="" />
+          <div>
+            <p className="eyebrow">COLLECTION</p>
+            <h1>{title}</h1>
+          </div>
+        </div>
+      ) : (
+        <div className="edit-head">
+          <p className="eyebrow">THE COLLECTION</p>
+          <h1>{title}</h1>
+        </div>
+      )}
       <form className="filters" onSubmit={(event) => event.preventDefault()}>
         <label>검색<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="상품명" /></label>
         <label>분류

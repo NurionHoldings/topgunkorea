@@ -28,6 +28,22 @@ export function productPath(handle: string) {
   return `/products/${handle}/`;
 }
 
+export const categoryLabels: Record<string, string> = {
+  mens: "남성",
+  "new-arrivals": "신상품",
+  men: "남성",
+  womens: "여성",
+  women: "여성",
+  kids: "아동",
+  accessories: "액세서리",
+  heritage: "헤리티지",
+  outlet: "아울렛",
+};
+
+export function categoryLabel(handle: string, title: string) {
+  return categoryLabels[handle] || title;
+}
+
 const primaryCategories = ["new-arrivals", "men", "women", "kids", "heritage", "accessories", "outlet"];
 
 export function featuredCategories(categories: Catalog["categories"]) {

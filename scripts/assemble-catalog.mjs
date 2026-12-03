@@ -2,7 +2,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const rate = { usdKrw: 1324.7, asOf: '2026-12-02', source: 'IMF representative rate' };
+const rate = {
+  usdKrw: 1324.7,
+  asOf: '2026-12-02',
+  source: '서울외국환중개 매매기준율 (한국은행 ECOS·한국수출입은행 고시)',
+  note: '국내에서 IMF 환율로 부르는 일일 매매기준율. 2026-12-03 고시값은 확인하지 못해 2026-12-02 값을 유지한다.',
+};
 const checkedAt = new Date().toISOString();
 const bannerSlots = {
   'new-arrivals-men': 'men',

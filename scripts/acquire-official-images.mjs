@@ -1,13 +1,13 @@
 import { chromium } from 'playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { requestPolicy, wait } from './request-policy.mjs';
 
 const root = 'https://topgunstore.com';
-const dir = 'public/catalog/usa';
+const dir = 'archive/catalog/usa';
 await mkdir(dir, { recursive: true });
 
 const retryMissing = process.argv.includes('--retry-missing');
-const pauseScale = retryMissing ? 8000 : 2000;
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
 const manifest = retryMissing ? JSON.parse(await readFile(`${dir}/manifest.json`, 'utf8')) : [];
@@ -45,23 +45,20 @@ async function persist() {
   await writeFile(`${dir}/failures.json`, JSON.stringify(failuresOf(manifest), null, 2));
 }
 
-function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function gotoPage(url) {
   let lastError;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= requestPolicy.maxAttempts; attempt++) {
     try {
+      await wait(requestPolicy.minGapMs);
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
       const status = response?.status() ?? 0;
-      if (![429, 502, 503, 504].includes(status)) return response;
+      if (!requestPolicy.retryStatuses.includes(status)) return response;
       lastError = new Error(`HTTP ${status}`);
     } catch (error) {
       lastError = error;
     }
-    if (attempt === 4) throw lastError;
-    const pause = attempt * pauseScale;
+    if (attempt === requestPolicy.maxAttempts) throw lastError;
+    const pause = requestPolicy.pauseMs(attempt, retryMissing);
     console.log(`retry ${attempt} ${url} after ${pause}ms`);
     await wait(pause);
   }
@@ -70,11 +67,12 @@ async function gotoPage(url) {
 
 async function requestOk(url, timeout) {
   let response;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= requestPolicy.maxAttempts; attempt++) {
+    await wait(requestPolicy.minGapMs);
     response = await page.request.get(url, { timeout });
-    if (![429, 502, 503, 504].includes(response.status())) return response;
-    if (attempt === 4) return response;
-    const pause = attempt * pauseScale;
+    if (!requestPolicy.retryStatuses.includes(response.status())) return response;
+    if (attempt === requestPolicy.maxAttempts) return response;
+    const pause = requestPolicy.pauseMs(attempt, retryMissing);
     console.log(`retry ${attempt} ${url} status ${response.status()} after ${pause}ms`);
     await wait(pause);
   }

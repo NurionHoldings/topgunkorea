@@ -56,7 +56,7 @@ export type CatalogBanner = {
 export type Catalog = {
   generatedAt: string;
   productCount: number;
-  rate: { usdKrw: number; asOf: string; source: string };
+  rate: { usdKrw: number; asOf: string; source: string; note?: string };
   banners: CatalogBanner[];
   categories: CatalogCategory[];
   products: CatalogProduct[];

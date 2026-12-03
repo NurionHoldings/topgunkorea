@@ -1,60 +1,76 @@
 import Link from "next/link";
 import SiteFrame from "../components/SiteFrame";
 import ProductCard from "../components/ProductCard";
-import { getCatalog, toCard, featuredCategories } from "../lib/catalog";
+import { categoryLabel, featuredCategories, getCatalog, toCard } from "../lib/catalog";
 
 export default function Home() {
   const catalog = getCatalog();
   const hero = catalog.banners.find((banner) => banner.role === "home-banner") || catalog.banners[0];
-  const featured = catalog.products.filter((product) => product.imageStatus === "ready").slice(0, 8).map(toCard);
+  const departments = featuredCategories(catalog.categories);
+  const ready = catalog.products.filter((product) => product.imageStatus === "ready").map(toCard);
+  const arrived = ready.filter((product) => product.categories.includes("new-arrivals")).slice(0, 4);
+  const featured = arrived.length ? arrived : ready.slice(0, 4);
+  const lead = featured[0];
+  const side = featured.slice(1, 3);
+  const rest = ready.filter((product) => !featured.some((item) => item.handle === product.handle)).slice(0, 4);
+  const tiles = ["men", "women", "kids", "accessories"]
+    .map((handle) => departments.find((category) => category.handle === handle) || catalog.categories.find((category) => category.handle === handle))
+    .filter((category): category is NonNullable<typeof category> => Boolean(category));
+
   return (
     <SiteFrame categories={catalog.categories}>
-      <section className="hero photo-hero">
+      <section className="stage">
         {hero ? <img className="hero-photo" src={hero.src} alt={hero.alt || "TOP GUN"} /> : null}
-        <div>
+        <div className="stage-copy">
           <p className="eyebrow">THE FLYING LEGEND</p>
-          <h1>TOP GUN<br /><em>KOREA.</em></h1>
-          <p>하늘에서 시작된 전설, 대한민국에서 만나다.</p>
-          <Link className="btn" href="/shop/">EXPLORE COLLECTION ↗</Link>
+          <h1>TOP GUN</h1>
+          <Link className="pill" href="/shop/">DISCOVER MORE</Link>
         </div>
       </section>
-      <section className="content">
-        <p className="eyebrow">DISCOVER THE COLLECTION</p>
-        <h2 className="sectionTitle">SHOP THE COLLECTION.</h2>
-        <div className="shop-grid categories">
-          {featuredCategories(catalog.categories).map((category) => (
-            <article className="product" key={category.handle}>
-              <Link href={`/shop/${category.handle}/`}>
-                {category.banner ? <img src={category.banner} alt={category.title} /> : <div className="art"><span>{category.title}</span></div>}
-                <h3>{category.title}</h3>
-              </Link>
-              <p>{category.productCount}개 상품</p>
-            </article>
-          ))}
-        </div>
+
+      <nav className="dept" aria-label="카테고리">
+        {departments.map((category) => (
+          <Link key={category.handle} href={`/shop/${category.handle}/`}>
+            <span>{categoryLabel(category.handle, category.title)}</span>
+            <small>{category.productCount}</small>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="mosaic">
+        {tiles.map((category, index) => (
+          <Link className={index === 0 ? "tile tall" : "tile"} key={category.handle} href={`/shop/${category.handle}/`}>
+            {category.banner ? <img src={category.banner} alt="" /> : <span className="tile-fallback" />}
+            <span>
+              <small>{category.productCount}개 상품</small>
+              {categoryLabel(category.handle, category.title)}
+            </span>
+          </Link>
+        ))}
       </section>
-      <section className="content" id="official-catalog">
-        <p className="eyebrow">JUST ARRIVED</p>
-        <h2 className="sectionTitle">THE COLLECTION.</h2>
-        <p className="small">상품 {catalog.productCount}개 · 가격 확인 {catalog.generatedAt} · 환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")} ({catalog.rate.source}). 실시간 환율 및 국내 결제금액이 아닙니다.</p>
-        <div className="shop-grid">
-          {featured.map((product) => <ProductCard key={product.handle} product={product} rate={catalog.rate.usdKrw} />)}
+
+      <section className="edit">
+        <div className="edit-head">
+          <p className="eyebrow">JUST ARRIVED</p>
+          <h2>Just arrived</h2>
         </div>
-        <p><Link className="btn" href="/shop/">ALL PRODUCTS ↗</Link></p>
-      </section>
-      <section id="heritage" className="heritage">
-        <h2>MORE THAN<br />A LEGEND.</h2>
-        <div>
-          <p className="eyebrow">THE HERITAGE</p>
-          <p>항공 패션의 헤리티지와 한국의 라이프스타일.</p>
-          <Link className="btn" href="/partners/">PARTNERSHIP GUIDE ↗</Link>
+        <div className="feature-row">
+          <div>{lead ? <ProductCard product={lead} rate={catalog.rate.usdKrw} /> : null}</div>
+          <div className="feature-side">
+            {side.map((product) => <ProductCard key={product.handle} product={product} rate={catalog.rate.usdKrw} />)}
+          </div>
         </div>
+        <div className="shop-grid quiet-grid">
+          {rest.map((product) => <ProductCard key={product.handle} product={product} rate={catalog.rate.usdKrw} />)}
+        </div>
+        <p className="center-link"><Link className="text-link" href="/shop/">전체 상품 보기</Link></p>
+        <p className="small rate-note">상품 {catalog.productCount}개 · 가격 확인 {catalog.generatedAt} · 환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")}. {catalog.rate.source}. 실시간 환율 및 국내 결제금액이 아닙니다.</p>
       </section>
-      <section className="cta">
-        <p className="eyebrow">KOREA BUSINESS NETWORK</p>
-        <h2>GROW WITH THE LEGEND.</h2>
-        <p>전국 유통조직 · 공식 대리점 · 입점업체 · 기업 특판</p>
-        <Link className="btn" href="/partners/">PARTNER NETWORK ↗</Link>
+
+      <section className="band">
+        <p className="eyebrow">KOREA</p>
+        <h2>하늘에서 시작된 전설,<br />대한민국에서 만나다.</h2>
+        <Link className="text-link light" href="/partners/">유통 조직 안내</Link>
       </section>
     </SiteFrame>
   );

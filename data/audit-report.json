@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-12-03T04:39:21.486Z",
+  "products": 181,
+  "priced": 181,
+  "missingPrice": 0,
+  "onSale": 38,
+  "soldOut": 2,
+  "missingImage": 1,
+  "sampleBomber": {
+    "price": 60,
+    "usAvailability": "sold_out",
+    "images": 0
+  },
+  "categories": 49,
+  "categoriesWithProducts": 49,
+  "productsInMultipleCollections": 175,
+  "duplicateHandles": 0,
+  "referencedImages": 3486,
+  "missingFiles": 0,
+  "sharedImageHashes": 32,
+  "webFiles": 3404,
+  "webMb": 144.2,
+  "originalFiles": 1698,
+  "originalMb": 871,
+  "rate": {
+    "usdKrw": 1324.7,
+    "asOf": "2026-12-02",
+    "source": "서울외국환중개 매매기준율 (한국은행 ECOS·한국수출입은행 고시)",
+    "note": "국내에서 IMF 환율로 부르는 일일 매매기준율. 2026-12-03 고시값은 확인하지 못해 2026-12-02 값을 유지한다."
+  },
+  "rounding": "KRW = Math.round(USD × 1324.70). Positive halves round away from zero.",
+  "examples": [
+    {
+      "title": "LIMITED EDITION MISS TOP GUN® MA-1 BOMBER JACKET WITH PATCHES",
+      "usd": 189.99,
+      "krw": 251680,
+      "formula": "Math.round(189.99 × 1324.7)"
+    },
+    {
+      "title": "LIMITED EDITION TOP GUN® PREMIUM CAP",
+      "usd": 99.99,
+      "krw": 132457,
+      "formula": "Math.round(99.99 × 1324.7)"
+    },
+    {
+      "title": "MISS TOP GUN® B-15 FLIGHT BOMBER JACKET WITH PATCHES",
+      "usd": 169.5,
+      "krw": 224537,
+      "formula": "Math.round(169.5 × 1324.7)"
+    }
+  ],
+  "sourceCompared": 181,
+  "sourceMismatch": 0,
+  "domesticStock": "미확인",
+  "notes": [
+    "32 image hashes are used by more than one product"
+  ],
+  "errors": []
+}

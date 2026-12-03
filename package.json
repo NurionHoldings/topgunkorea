@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "catalog:acquire": "node scripts/acquire-official-images.mjs"
+    "catalog:acquire": "node scripts/acquire-official-images.mjs",
+    "catalog:audit": "node scripts/audit-catalog.mjs"
   },
   "dependencies": {
     "next": "^15.5.0",

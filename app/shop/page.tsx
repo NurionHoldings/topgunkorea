@@ -8,7 +8,7 @@ export default function ShopPage() {
   return (
     <SiteFrame categories={catalog.categories}>
       <Suspense fallback={<p className="content">상품을 준비하고 있습니다.</p>}>
-        <CatalogBrowser products={catalog.products.map(toCard)} categories={catalog.categories} rate={catalog.rate.usdKrw} />
+        <CatalogBrowser products={catalog.products.map(toCard)} categories={catalog.categories} rate={catalog.rate.usdKrw} title="Shop" />
       </Suspense>
     </SiteFrame>
   );

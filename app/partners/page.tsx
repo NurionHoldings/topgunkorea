@@ -1,2 +1,32 @@
-import AnimatedBrand from "../../components/AnimatedBrand";
-import Link from "next/link";const channels=[["직영 판매","D2C","총판 직접 온라인·오프라인 판매"],["지역 유통","REGIONAL","지역총판 및 지사 조직"],["공식 대리점","DEALER","승인된 온·오프라인 유통업체"],["입점업체","MARKET","입점 심사 후 상품 판매"],["기업 특판","CORPORATE","기업·단체 구매 및 견적"]];export default function Partners(){return <><div className="top">TOP GUN KOREA · PARTNERSHIP</div><header className="nav"><Link href="/" className="logo"><AnimatedBrand src={process.env.NEXT_PUBLIC_TOP_GUN_LOGO_URL}/></Link><nav className="links"><Link href="/">HOME</Link><Link href="/admin">OPERATIONS</Link></nav></header><main><section className="subhero"><p className="eyebrow">BUSINESS NETWORK</p><h1>ONE BRAND.<br/>FIVE CHANNELS.</h1><p>한국형 유통 조직과 입점 파트너를 위한 구조</p></section><section className="content"><h2 className="sectionTitle">PARTNERSHIP STRUCTURE.</h2><div className="channels">{channels.map(([name,code,desc])=><article className="channel" key={code}><p className="eyebrow">{code}</p><strong>{name}</strong><p>{desc}</p></article>)}</div><p className="small">파트너 신청, 계약, 유통권한 승인 및 정산은 추후 개발 예정입니다. 현재 신청·결제 기능은 없습니다.</p></section></main></>}
+import Link from "next/link";
+import SiteFrame from "../../components/SiteFrame";
+import { distributionRoles } from "../../lib/access";
+import { getCatalog } from "../../lib/catalog";
+
+export default function Partners() {
+  const catalog = getCatalog();
+  return (
+    <SiteFrame categories={catalog.categories}>
+      <section className="page-intro">
+        <p className="eyebrow">DISTRIBUTION</p>
+        <h1>국내 유통 조직</h1>
+        <p>권한은 역할별로 나뉘고, 승인된 조직은 아직 없습니다.</p>
+      </section>
+      <section className="content">
+        <div className="role-grid">
+          {distributionRoles.map((role) => (
+            <article key={role.id}>
+              <p className="eyebrow">{role.code}</p>
+              <h3>{role.name}</h3>
+              <p>{role.holder}</p>
+              <p>{role.sees}</p>
+              <p>{role.changes}</p>
+            </article>
+          ))}
+        </div>
+        <p className="small">계약, 공급조건, 수수료, 정산은 운영자 승인 전 확정하지 않습니다. 신청과 결제 기능은 없습니다.</p>
+        <p><Link className="text-link" href="/admin/">운영 구조 보기</Link></p>
+      </section>
+    </SiteFrame>
+  );
+}

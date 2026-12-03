@@ -50,8 +50,8 @@ export default function ProductView({ product, rate }: { product: CatalogProduct
           </div>
         ) : null}
       </div>
-      <div>
-        <p className="eyebrow">{product.categories.map((category) => category.title).join(" · ") || product.productType || "TOP GUN"}</p>
+      <div className="buybox">
+        <p className="eyebrow">{(product.categories.slice(0, 3).map((category) => category.title).join(" · ") || product.productType || "TOP GUN")}</p>
         <h1>{product.title}</h1>
         {price != null ? (
           <p className="price-line detail-price">

@@ -21,6 +21,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
           categories={catalog.categories}
           rate={catalog.rate.usdKrw}
           initialCategory={current.handle}
+          title={current.title}
+          banner={current.banner}
         />
       </Suspense>
     </SiteFrame>

@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { requestPolicy, wait } from './request-policy.mjs';
 
 const root = 'https://topgunstore.com';
 const manifest = JSON.parse(await readFile('archive/catalog/usa/manifest.json', 'utf8'));
@@ -12,7 +13,18 @@ await mkdir('archive/banners', { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const pages = [];
-for (let index = 0; index < 3; index++) pages.push(await context.newPage());
+for (let index = 0; index < requestPolicy.maxConcurrentPages; index++) pages.push(await context.newPage());
+
+async function gotoLimited(page, url) {
+  let response;
+  for (let attempt = 1; attempt <= requestPolicy.maxAttempts; attempt += 1) {
+    await wait(attempt === 1 ? requestPolicy.minGapMs : requestPolicy.pauseMs(attempt - 1));
+    response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const status = response?.status() || 0;
+    if (!requestPolicy.retryStatuses.includes(status)) return response;
+  }
+  return response;
+}
 
 function decodeHandle(value) {
   try { return decodeURIComponent(value); } catch { return value; }
@@ -20,13 +32,7 @@ function decodeHandle(value) {
 
 async function readProduct(page, handle) {
   const url = `${root}/products/${encodeURIComponent(handle)}`;
-  let response;
-  for (let attempt = 1; attempt <= 4; attempt++) {
-    response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-    const status = response?.status() || 0;
-    if (status !== 429 && status !== 503) break;
-    await new Promise((resolve) => setTimeout(resolve, attempt * 5000));
-  }
+  const response = await gotoLimited(page, url);
   if (!response || !response.ok()) return { handle, url, status: 'failed', error: `HTTP ${response?.status() || 0}` };
   return page.evaluate(({ handle: productHandle, url: productUrl }) => {
     const variantsScript = [...document.querySelectorAll('script[type="application/json"]')].map((script) => {
@@ -95,7 +101,7 @@ for (const handle of collectionHandles) {
   const found = new Set();
   let title = '';
   for (let pageNumber = 1; pageNumber <= 20; pageNumber++) {
-    const response = await listPage.goto(`${root}/collections/${handle}?page=${pageNumber}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    const response = await gotoLimited(listPage, `${root}/collections/${handle}?page=${pageNumber}`);
     if (!response || response.status() === 404) break;
     if (pageNumber === 1) title = (await listPage.locator('h1').first().textContent().catch(() => null))?.trim() || '';
     const batch = await listPage.locator('a[href*="/products/"]').evaluateAll((elements) => elements.map((element) => {
