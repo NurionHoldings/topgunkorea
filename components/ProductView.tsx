@@ -1,5 +1,7 @@
 "use client";
 
+import ArkaonAlternatives from "./ArkaonAlternatives";
+import type { Alternative } from "../lib/arkaon";
 import { useState } from "react";
 import { formatKrw, formatUsd, usStockLabel } from "../lib/format";
 import type { CatalogProduct, CatalogVariant } from "../lib/types";
@@ -8,7 +10,7 @@ function optionValue(variant: CatalogVariant, index: number) {
   return [variant.option1, variant.option2, variant.option3][index] || null;
 }
 
-export default function ProductView({ product, rate }: { product: CatalogProduct; rate: number }) {
+export default function ProductView({ product, rate, recommendations }: { product: CatalogProduct; rate: number; recommendations: Alternative[] }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [selected, setSelected] = useState<string[]>(() => {
@@ -86,6 +88,7 @@ export default function ProductView({ product, rate }: { product: CatalogProduct
         <p>{availability}</p>
         <p>국내 재고 미확인</p>
         <p className="warning">주문 및 결제 기능은 제공하지 않습니다.</p>
+        <ArkaonAlternatives items={recommendations} rate={rate} unavailable={matched ? matched.available===false : product.usAvailability==="sold_out"} />
         <dl className="facts">
           {product.id != null ? <><dt>본사 상품 ID</dt><dd>{product.id}</dd></> : null}
           {skus.length ? <><dt>SKU</dt><dd>{skus.join(", ")}</dd></> : null}
