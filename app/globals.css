@@ -165,3 +165,15 @@ body:has(.stage) .band{background:radial-gradient(ellipse at 70% 0%,#78674b55,tr
 body:has(.stage) .footer{background:linear-gradient(135deg,#101c2a,#0b1423);border-top:1px solid #b39a6855}
 body:has(.stage) a:focus-visible{outline:3px solid #b38b42;outline-offset:3px}
 @media(max-width:700px){body:has(.stage) .stage{min-height:clamp(350px,62svh,510px)}body:has(.stage) .stage-copy{padding:36px 6%}body:has(.stage) .stage h1{font-size:clamp(48px,13vw,82px)}body:has(.stage) .mosaic{gap:8px;padding:12px}body:has(.stage) .tile,body:has(.stage) .tile.tall{min-height:0;aspect-ratio:4/5}body:has(.stage) .tile>span{font-size:clamp(17px,5vw,28px);padding:12px;overflow-wrap:anywhere}}
+
+
+/* Section-specific surfaces; preserve all image pixels and image backgrounds. */
+body:has(.stage){background:#e7e0d4}
+body:has(.stage) .dept{background:linear-gradient(110deg,#172331,#303b44);color:#f5f0e6}
+body:has(.stage) .mosaic{max-width:none;width:100%;margin:0;padding:clamp(16px,5vw,80px) 6%;background:radial-gradient(ellipse at 25% 0%,#c8c2b6,#a49e92 100%);gap:clamp(8px,1.2vw,20px)}
+body:has(.stage) .tile{box-shadow:none}
+body:has(.stage) .edit{max-width:none;width:100%;margin:0;padding:clamp(40px,6vw,96px) 6%;background:linear-gradient(145deg,#f4f0e7,#e4dccd)}
+body:has(.stage) .feature-row,body:has(.stage) .quiet-grid{max-width:1480px;margin-inline:auto}
+body:has(.stage) .edit-head{max-width:1480px;margin-inline:auto}
+body:has(.stage) .band{background:radial-gradient(ellipse at 75% 0%,#5b5144,#19232e 65%,#101923)}
+@media(max-width:700px){body:has(.stage) .mosaic{padding:16px 4%;gap:8px}body:has(.stage) .edit{padding:40px 5%}}
