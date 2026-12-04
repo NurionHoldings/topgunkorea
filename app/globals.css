@@ -141,3 +141,27 @@ td small{display:block;color:#777}
 }
 
 .footer>div{min-width:0}.footer p{overflow-wrap:anywhere;word-break:keep-all;white-space:normal}.arkaon-assist{margin:24px 0;padding:18px;border:1px solid #d8d5ce;background:#fff;min-width:0}.arkaon-assist h2{font-size:20px}.arkaon-assist button{background:#171717;color:#fff;padding:12px;border:0;cursor:pointer}.arkaon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.arkaon-grid article{min-width:0;overflow-wrap:anywhere}.arkaon-grid img{width:100%;aspect-ratio:3/4;object-fit:contain}.arkaon-grid h3{font-size:13px}.arkaon-grid a{text-decoration:underline}.buybox{min-width:0}
+
+
+/* Premium home presentation, scoped to the existing home stage. */
+body:has(.stage){background:radial-gradient(ellipse at 12% 30%,#fffaf0 0,transparent 48%),repeating-linear-gradient(115deg,#9c825408 0 1px,transparent 1px 6px),linear-gradient(145deg,#e5dfd2,#f8f4eb 48%,#ddd5c5);color:#202831}
+body:has(.stage) .nav{background:#f7f3eaf5;border-bottom:1px solid #b39a6855;backdrop-filter:blur(12px)}
+body:has(.stage) .stage{isolation:isolate;background:radial-gradient(ellipse at 80% 20%,#75654c,#0b1423 70%);align-items:center;justify-content:flex-start}
+body:has(.stage) .stage:after{background:linear-gradient(90deg,#08111ee8,#101c2a80 52%,#101c2a22),linear-gradient(0deg,#0b1423a0,transparent 40%);pointer-events:none}
+body:has(.stage) .stage-copy{text-align:left;padding:clamp(32px,8vw,120px);max-width:100%}
+body:has(.stage) .stage h1{color:#faf4e7;letter-spacing:-.035em;text-shadow:0 8px 32px #0006}
+body:has(.stage) .stage .eyebrow{color:#e3cba0}
+body:has(.stage) .pill{border-radius:0;border-color:#d9bd88;background:#0b142366;min-height:44px}
+body:has(.stage) .pill:hover{background:#e3cba0;color:#101c2a}
+body:has(.stage) .dept{background:linear-gradient(110deg,#0b1423,#29343e,#101c2a);color:#f5f0e6;border-block:1px solid #b39a68}
+body:has(.stage) .dept small{color:#d4c19c}
+body:has(.stage) .mosaic{max-width:1600px;margin:auto;padding:clamp(12px,4vw,64px);gap:14px}
+body:has(.stage) .tile{box-shadow:0 12px 30px #30291e20}
+body:has(.stage) .edit{max-width:1600px;margin:auto;padding:clamp(28px,5vw,80px) 5%}
+body:has(.stage) .edit-head{border-top:1px solid #b39a68;padding-top:24px}
+body:has(.stage) .edit-head h2{color:#202831}
+body:has(.stage) .edit-head .eyebrow{color:#78613e}
+body:has(.stage) .band{background:radial-gradient(ellipse at 70% 0%,#78674b55,transparent 65%),linear-gradient(135deg,#0b1423,#263440,#101923);border-top:2px solid #b39a68}
+body:has(.stage) .footer{background:linear-gradient(135deg,#101c2a,#0b1423);border-top:1px solid #b39a6855}
+body:has(.stage) a:focus-visible{outline:3px solid #b38b42;outline-offset:3px}
+@media(max-width:700px){body:has(.stage) .stage{min-height:clamp(350px,62svh,510px)}body:has(.stage) .stage-copy{padding:36px 6%}body:has(.stage) .stage h1{font-size:clamp(48px,13vw,82px)}body:has(.stage) .mosaic{gap:8px;padding:12px}body:has(.stage) .tile,body:has(.stage) .tile.tall{min-height:0;aspect-ratio:4/5}body:has(.stage) .tile>span{font-size:clamp(17px,5vw,28px);padding:12px;overflow-wrap:anywhere}}
