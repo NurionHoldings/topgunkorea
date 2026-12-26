@@ -2,9 +2,10 @@ import Link from "next/link";
 import AnimatedBrand from "./AnimatedBrand";
 import SiteMenu from "./SiteMenu";
 import { categoryLabel, featuredCategories } from "../lib/catalog";
+import type { CategoryTone } from "../lib/category-tone";
 import type { CatalogCategory } from "../lib/types";
 
-export default function SiteFrame({ categories, children }: { categories: CatalogCategory[]; children: React.ReactNode }) {
+export default function SiteFrame({ categories, children, tone = null, home = false }: { categories: CatalogCategory[]; children: React.ReactNode; tone?: CategoryTone | null; home?: boolean }) {
   const nav = featuredCategories(categories);
   const items = [
     { href: "/shop/", label: "SHOP" },
@@ -12,11 +13,11 @@ export default function SiteFrame({ categories, children }: { categories: Catalo
     { href: "/partners/", label: "PARTNERS" },
   ];
   return (
-    <>
-      <div className="utility">TOP GUN KOREA · 공식 수입총판 쇼핑몰 준비 중</div>
+    <div className={home ? "site home" : "site"} data-tone={tone || undefined}>
+      <div className="utility">TOP GUN KOREA · 공식 수입총판 쇼핑몰</div>
       <header className="nav">
         <Link href="/" className="logo" aria-label="TOP GUN KOREA">
-          <AnimatedBrand src={process.env.NEXT_PUBLIC_TOP_GUN_LOGO_URL} />
+          <AnimatedBrand src={process.env.NEXT_PUBLIC_TOP_GUN_LOGO_URL} rainbow={home} />
         </Link>
         <SiteMenu items={items} />
       </header>
@@ -46,6 +47,6 @@ export default function SiteFrame({ categories, children }: { categories: Catalo
           <p>디자인 검토용 · 주문 및 결제 미제공</p>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

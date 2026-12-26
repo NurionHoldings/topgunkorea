@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { alternatives, defaultSelection } from "../../../lib/arkaon";
+import CategoryField from "../../../components/CategoryField";
+import { toneForHandles } from "../../../lib/category-tone";
 import { notFound } from "next/navigation";
 import ProductView from "../../../components/ProductView";
 import SiteFrame from "../../../components/SiteFrame";
@@ -34,8 +36,10 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   const product = getProduct(handle);
   if (!product) notFound();
   const recommendations = recommendationSource(catalog.products);
+  const tone = toneForHandles(product.categories.map((category) => category.handle));
   return (
-    <SiteFrame categories={catalog.categories}>
+    <SiteFrame categories={catalog.categories} tone={tone}>
+      <CategoryField tone={tone} />
       <section className="content">
         <p className="small">환율 기준 {catalog.rate.asOf}, USD 1 = KRW {catalog.rate.usdKrw.toLocaleString("ko-KR")} ({catalog.rate.source}{catalog.rate.publisher ? ` · ${catalog.rate.publisher}` : ""}). IMF 대표환율은 적용하지 않았습니다.</p>
         <ProductView product={product} rate={catalog.rate.usdKrw} recommendations={alternatives(product, recommendations.products, defaultSelection(product), recommendations.scores)} />

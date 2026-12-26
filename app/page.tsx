@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EntryGate from "../components/EntryGate";
 import SiteFrame from "../components/SiteFrame";
 import ProductCard from "../components/ProductCard";
 import { categoryLabel, featuredCategories, getCatalog, toCard } from "../lib/catalog";
@@ -18,7 +19,9 @@ export default function Home() {
     .filter((category): category is NonNullable<typeof category> => Boolean(category));
 
   return (
-    <SiteFrame categories={catalog.categories}>
+    <>
+      <EntryGate />
+      <SiteFrame categories={catalog.categories} home>
       <section className="stage">
         {hero ? <img className="hero-photo" src={hero.src} alt={hero.alt || "TOP GUN"} /> : null}
         <div className="stage-copy">
@@ -72,6 +75,7 @@ export default function Home() {
         <h2>하늘에서 시작된 전설,<br />대한민국에서 만나다.</h2>
         <Link className="text-link light" href="/partners/">유통 조직 안내</Link>
       </section>
-    </SiteFrame>
+      </SiteFrame>
+    </>
   );
 }

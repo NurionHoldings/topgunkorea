@@ -36,6 +36,9 @@ try{
  assert.ok(await panel.locator('a[href^="/products/"]').count()>0);
  const detail=await page.locator("main").innerText();
  assert.match(detail,/승인된 국내 라이선스 대응 상품이 없습니다/);
+ const note=page.locator(".license-note p").nth(1);
+ const noteBox=await note.boundingBox();
+ assert.ok(noteBox&&noteBox.width>300);
  assert.equal(detail.includes("189,000"),false);
  assert.equal(detail.includes("52,000,000"),false);
  assert.equal(detail.includes("1~3일"),false);
