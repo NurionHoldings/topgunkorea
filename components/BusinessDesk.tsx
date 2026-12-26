@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import review from "../data/type-review-v2.json";
-
 type ReviewRow = {
   productId: string;
   title?: string;
@@ -14,11 +12,12 @@ type ReviewRow = {
   reasons: string[];
 };
 
-const rows = review.rows as ReviewRow[];
 const checks = ["국내 의류 사진", "라이선스 계약", "미국 상품 공급조건", "국내 생산업체 정보", "국내 유통조직 정보", "판매 및 재고 정책"];
 const empty = { importUnits: "", domesticUnits: "", importUnitCost: "", domesticUnitCost: "", importPrice: "", domesticPrice: "" };
 
 export default function BusinessDesk({ apiBase, token, onNotice }: { apiBase: string; token: string | null; onNotice: (message: string) => void }) {
+  const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [counts, setCounts] = useState<{ confirmed: number; needs_review: number; unclassified: number } | null>(null);
   const [ready, setReady] = useState<boolean[]>(checks.map(() => false));
   const [form, setForm] = useState(empty);
   const [virtual, setVirtual] = useState(false);
@@ -29,7 +28,7 @@ export default function BusinessDesk({ apiBase, token, onNotice }: { apiBase: st
       map.set(key, [...(map.get(key) || []), row]);
     }
     return [...map.entries()].sort((left, right) => right[1].filter((item) => item.status !== "confirmed").length - left[1].filter((item) => item.status !== "confirmed").length);
-  }, []);
+  }, [rows]);
   const [group, setGroup] = useState(groups[0]?.[0] || "기타");
   const [progress, setProgress] = useState("서버 세션이 없으면 검토 진행률을 불러오지 않습니다.");
   const [savedDecision, setSavedDecision] = useState<Record<string, string>>({});
@@ -42,7 +41,20 @@ export default function BusinessDesk({ apiBase, token, onNotice }: { apiBase: st
   const revenue = complete ? numbers.importUnits * numbers.importPrice + numbers.domesticUnits * numbers.domesticPrice : null;
 
   useEffect(() => {
-    if (!apiBase.trim() || !token) return;
+    if (!apiBase.trim() || !token) {
+      setRows([]);
+      setCounts(null);
+      setProgress("서버 세션이 없으면 검토 자료를 불러오지 않습니다.");
+      return;
+    }
+    fetch(`${apiBase.replace(/\/$/, "")}/api/studio/taxonomy-review`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        if (!payload) return;
+        setRows(payload.rows || []);
+        setCounts(payload.counts || null);
+      })
+      .catch(() => setProgress("서버 세션이 없으면 검토 자료를 불러오지 않습니다."));
     fetch(`${apiBase.replace(/\/$/, "")}/api/studio/type-decisions`, { headers: { Authorization: `Bearer ${token}` } })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
@@ -117,7 +129,7 @@ export default function BusinessDesk({ apiBase, token, onNotice }: { apiBase: st
 
   return (
     <div className="facts wide">
-      <p>분류체계 V2 · 확정 {review.counts.confirmed} · 검토 필요 {review.counts.needs_review} · 분류 불가 {review.counts.unclassified}. 정확도는 표시하지 않습니다.</p>
+      <p>{counts ? `분류체계 V2 · 확정 ${counts.confirmed} · 검토 필요 ${counts.needs_review} · 분류 불가 ${counts.unclassified}. 정확도는 표시하지 않습니다.` : "서버 세션이 없으면 검토 자료를 불러오지 않습니다. 정확도는 표시하지 않습니다."}</p>
       <p>{progress}</p>
       <p>미국 본사 메뉴와 49개 컬렉션은 바꾸지 않습니다. 추천 엔진은 승인 전에 바꾸지 않습니다.</p>
       <button type="button" onClick={resume}>이어서 검토</button>

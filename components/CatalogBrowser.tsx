@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { toneForHandle } from "../lib/category-tone";
 import ProductCard from "./ProductCard";
 import type { CatalogCategory, ProductCardData } from "../lib/types";
 
@@ -27,6 +28,14 @@ export default function CatalogBrowser({
   const [max, setMax] = useState("");
   const [sort, setSort] = useState("catalog");
   const [stock, setStock] = useState(params.get("stock") || "");
+
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>(".site");
+    if (!root) return;
+    const next = toneForHandle(category);
+    if (next) root.dataset.tone = next;
+    else delete root.dataset.tone;
+  }, [category]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -93,7 +102,7 @@ export default function CatalogBrowser({
       <p className="small">{visible.length}개 상품 · 국내 재고는 확인되지 않았습니다. 주문 및 결제 미제공.</p>
       {visible.length ? (
         <div className="shop-grid">
-          {visible.map((product) => <ProductCard key={product.handle} product={product} rate={rate} />)}
+          {visible.map((product) => <ProductCard key={product.handle} product={product} rate={rate} from={category} />)}
         </div>
       ) : (
         <p className="warning">조건에 맞는 상품이 없습니다.</p>

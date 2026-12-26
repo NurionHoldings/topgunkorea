@@ -4,6 +4,7 @@ command = "npm run build"
 publish = "out"
 [build.environment]
 NODE_VERSION = "22"
+ADMIN_BUILD = "0"
 [[headers]]
 for = "/*"
 [headers.values]

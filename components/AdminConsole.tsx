@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { distributionRoles, requestMutation, type Permission, type RoleId } from "../lib/access";
 import BusinessDesk from "./BusinessDesk";
+import PaymentReadiness from "./PaymentReadiness";
 import ProductStudio from "./ProductStudio";
 import { formatKrw, formatUsd, usStockLabel } from "../lib/format";
 
@@ -41,7 +42,7 @@ export default function AdminConsole({
   const [panel, setPanel] = useState("products");
   const [layoutMode, setLayoutMode] = useState("both");
   const [query, setQuery] = useState("");
-  const [apiBase, setApiBase] = useState(process.env.NEXT_PUBLIC_API_BASE || "");
+  const [apiBase] = useState(process.env.NEXT_PUBLIC_API_BASE || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [saleHandle, setSaleHandle] = useState("");
@@ -87,7 +88,7 @@ export default function AdminConsole({
   async function login(event: React.FormEvent) {
     event.preventDefault();
     if (!apiBase.trim()) {
-      remember("login", "거부", "서버 주소가 없어 로그인하지 않았습니다. API에 연결하지 못했습니다.");
+      remember("login", "거부", "승인된 운영 서버가 없습니다. API에 연결하지 못했습니다.");
       return;
     }
     try {
@@ -245,7 +246,7 @@ export default function AdminConsole({
     <section className="content console">
       <div className="warning">계약, 공급조건, 수수료, 재고 수량은 승인 전 확정하지 않습니다. 서버에 로그인하지 않으면 변경은 저장되지 않습니다.</div>
       <form className="console-bar" onSubmit={login}>
-        <label>서버 주소<input value={apiBase} onChange={(event) => setApiBase(event.target.value)} placeholder="http://127.0.0.1:8000" /></label>
+        <p>승인된 서버 {apiBase || "없음"}</p>
         <label>이메일<input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label>
         <label>비밀번호<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label>
         <button type="submit">{token ? "다시 로그인" : "로그인"}</button>
@@ -274,6 +275,7 @@ export default function AdminConsole({
           ["studio", "스튜디오"],
           ["layout", "비공개 배치"],
           ["business", "사업 운영"],
+          ["payment", "결제 준비"],
           ["audit", "감사기록"],
         ].map(([id, label]) => (
           <button type="button" key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>{label}</button>
@@ -423,6 +425,7 @@ export default function AdminConsole({
       ) : null}
 
       {panel === "business" ? <BusinessDesk apiBase={apiBase} token={token} onNotice={(message) => remember("business", "거부", message)} /> : null}
+      {panel === "payment" ? <PaymentReadiness apiBase={apiBase} token={token} /> : null}
 
       {panel === "studio" ? <ProductStudio apiBase={apiBase} token={token} onNotice={(message, result = "거부") => remember("studio", result, message)} /> : null}
 

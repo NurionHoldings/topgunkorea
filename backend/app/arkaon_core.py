@@ -1,4 +1,6 @@
 import base64
+import os
+from urllib.parse import urlparse
 
 import httpx
 
@@ -230,6 +232,126 @@ def match_image(title: str, image: bytes) -> dict:
         "reason": payload.get("reason"),
         "proposals": proposals[:4],
     }
+
+
+def _payment_refused(reason: str) -> dict:
+    return {
+        "connected": False,
+        "externalCall": False,
+        "moneyMoved": False,
+        "scriptRequested": False,
+        "requestId": None,
+        "officialCompatibilityConfirmed": False,
+        "reason": reason,
+    }
+
+
+def link_payment(order: dict) -> dict:
+    settings = get_settings()
+    url = settings.arkaon_core_url.strip().rstrip("/")
+    if not url:
+        return _payment_refused("결제 모듈 주소가 없습니다.")
+    host = (urlparse(url).hostname or "").lower()
+    if host == "settlebank.co.kr" or host.endswith(".settlebank.co.kr"):
+        return _payment_refused("외부 PG 통신은 보류입니다.")
+    merchant = os.environ.get("HECTO_MCHT_ID", "").strip()
+    if not merchant or not os.environ.get("HECTO_ENCRYPTION_KEY", "").strip() or not os.environ.get("HECTO_HASH_KEY", "").strip():
+        return _payment_refused("가맹점 정보가 없습니다.")
+    headers = {
+        "X-Platform-Id": settings.arkaon_platform_id,
+        "Authorization": f"Bearer {settings.arkaon_platform_key}",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "method": "card",
+        "amount": order["amount"],
+        "currency": "KRW",
+        "mchtId": merchant,
+        "mchtTrdNo": order["mchtTrdNo"],
+        "pmtPrdtNm": order["sku"],
+        "mchtName": "TOP GUN KOREA TEST",
+        "clientRequestId": order["clientRequestId"],
+    }
+    try:
+        response = httpx.post(f"{url}/v1/commerce/payments/checkout", json=body, headers=headers, timeout=5.0)
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {**_payment_refused("결제 모듈에 연결하지 못했습니다."), "evidence": exc.__class__.__name__}
+    request_id = response.headers.get("x-request-id")
+    checkout = payload.get("checkout") if isinstance(payload.get("checkout"), dict) else {}
+    proved = (
+        response.status_code == 200
+        and payload.get("requestId") == request_id
+        and payload.get("platformId") == settings.arkaon_platform_id
+        and payload.get("externalCall") is False
+        and payload.get("moneyMoved") is False
+        and payload.get("scriptRequested") is False
+        and payload.get("ledger") == "test"
+        and payload.get("officialCompatibilityConfirmed") is False
+        and checkout.get("plainAmount") == order["amount"]
+        and checkout.get("currency") == "KRW"
+        and checkout.get("mchtTrdNo") == order["mchtTrdNo"]
+    )
+    if not proved:
+        return {**_payment_refused("결제 모듈 응답을 시험 원장으로 받지 않습니다."), "requestId": request_id}
+    return {
+        "connected": True,
+        "externalCall": False,
+        "moneyMoved": False,
+        "scriptRequested": False,
+        "requestId": request_id,
+        "version": payload.get("version"),
+        "engine": payload.get("engine"),
+        "mchtTrdNo": payload.get("mchtTrdNo"),
+        "status": payload.get("status"),
+        "officialCompatibilityConfirmed": False,
+        "checkout": {
+            "mchtTrdNo": checkout.get("mchtTrdNo"),
+            "method": checkout.get("method"),
+            "plainAmount": checkout.get("plainAmount"),
+            "currency": checkout.get("currency"),
+            "trdDt": checkout.get("trdDt"),
+            "trdTm": checkout.get("trdTm"),
+            "pktHash": checkout.get("pktHash"),
+        },
+        "reason": "시험 결제 요청을 만들었고 외부 통신은 하지 않았습니다.",
+    }
+
+
+def link_cancel(order: dict) -> dict:
+    settings = get_settings()
+    url = settings.arkaon_core_url.strip().rstrip("/")
+    if not url:
+        return _payment_refused("결제 모듈 주소가 없습니다.")
+    host = (urlparse(url).hostname or "").lower()
+    if host == "settlebank.co.kr" or host.endswith(".settlebank.co.kr"):
+        return _payment_refused("외부 PG 통신은 보류입니다.")
+    merchant = os.environ.get("HECTO_MCHT_ID", "").strip()
+    if not merchant:
+        return _payment_refused("가맹점 정보가 없습니다.")
+    try:
+        response = httpx.post(
+            f"{url}/v1/commerce/payments/cancel",
+            json={
+                "mchtId": merchant,
+                "mchtTrdNo": order["mchtTrdNo"],
+                "trdDt": order["trdDt"],
+                "trdTm": order["trdTm"],
+                "cnclAmt": str(order["amount"]),
+            },
+            headers={
+                "X-Platform-Id": settings.arkaon_platform_id,
+                "Authorization": f"Bearer {settings.arkaon_platform_key}",
+                "Content-Type": "application/json",
+            },
+            timeout=5.0,
+        )
+        payload = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        return {**_payment_refused("결제 모듈에 연결하지 못했습니다."), "evidence": exc.__class__.__name__}
+    if response.status_code != 200 or payload.get("externalCall") is not False or payload.get("endpoint") is not None or payload.get("moneyMoved") is not False:
+        return _payment_refused("취소 응답을 시험 원장으로 받지 않습니다.")
+    return {"connected": True, "externalCall": False, "moneyMoved": False, "endpoint": None, "status": payload.get("status")}
 
 
 def probe_core() -> dict:

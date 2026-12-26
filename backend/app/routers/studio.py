@@ -1,5 +1,7 @@
 import hashlib
+import json
 import re
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
@@ -389,6 +391,21 @@ def list_type_decisions(db: Session = Depends(get_db), user: User = Depends(requ
     pending = db.scalars(select(Product).order_by(Product.title)).all()
     nxt = next((item.handle for item in pending if item.handle not in latest), None)
     return {"reviewed": len(latest), "total": total, "accuracy": None, "appliedToRecommender": False, "nextProductId": nxt, "decisions": list(latest.values())}
+
+
+@router.get("/taxonomy-review")
+def taxonomy_review(user: User = Depends(require_user("production.read"))):
+    path = Path(__file__).resolve().parents[3] / "data" / "type-review-v2.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="검토 자료가 없습니다.")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "counts": payload.get("counts"),
+        "rows": payload.get("rows") or [],
+        "accuracy": None,
+        "appliedToRecommender": False,
+        "operator": user.role,
+    }
 
 
 @router.post("/work-records")

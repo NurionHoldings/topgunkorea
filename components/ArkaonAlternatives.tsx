@@ -24,12 +24,12 @@ export default function ArkaonAlternatives({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/arkaon-index.json", { signal: controller.signal })
+    fetch("/arkaon-public.json", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("index");
         return response.json();
       })
-      .then((index) => setShown(alternatives(product, Array.isArray(index) ? index : index.products, selection)))
+      .then((index) => setShown(alternatives(product, Array.isArray(index) ? index : index.products, selection, index.scores || null)))
       .catch((error: { name?: string }) => {
         if (error?.name === "AbortError") return;
         setShown(items);
@@ -65,7 +65,7 @@ export default function ArkaonAlternatives({
           {shown.length ? shown.map((item) => (
             <article key={item.handle}>
               <Link href={`/products/${item.handle}/`} onClick={() => remember(item.handle)}>
-                {item.listImage ? <img src={item.listImage} alt={item.title} loading="lazy" /> : null}
+                {item.listImage ? <span className="photo"><img src={item.listImage} alt={item.title} loading="lazy" /></span> : null}
                 <h3>{item.title}</h3>
               </Link>
               <p>사진 해시 {Math.round(item.imageSimilarity * 100)}% · 상품 형태 {item.productSimilarity == null ? "미계산" : `${Math.round(item.productSimilarity * 100)}%`} · {item.band === "same-design-candidate" ? "매우 유사한 디자인 후보" : item.band === "priority" ? "우선 추천 후보" : "일반 유사상품 후보"} · {item.reason}</p>

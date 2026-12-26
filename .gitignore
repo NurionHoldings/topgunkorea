@@ -1,6 +1,7 @@
 node_modules/
 .next/
 out/
+out-public/
 archive/
 public/catalog/usa/
 next-env.d.ts
@@ -12,4 +13,6 @@ backend/.pgdata/
 backend/backups/
 backend/storage/
 public/arkaon-index.json
+public/arkaon-public.json
+state/
 browser-evidence/

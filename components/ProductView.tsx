@@ -10,6 +10,48 @@ function optionValue(variant: CatalogVariant, index: number) {
   return [variant.option1, variant.option2, variant.option3][index] || null;
 }
 
+function plainText(value: string) {
+  return value
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function descriptionBlocks(html: string) {
+  const texts = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((match) => plainText(match[1])).filter(Boolean);
+  const source = texts.length ? texts : [plainText(html)].filter(Boolean);
+  const blocks: Array<{ type: "p"; text: string } | { type: "h"; text: string } | { type: "list"; items: string[] }> = [];
+  let list: string[] | null = null;
+  const flush = () => {
+    if (list?.length) blocks.push({ type: "list", items: list });
+    list = null;
+  };
+  for (const text of source) {
+    if (text.endsWith(":") && text.length <= 48) {
+      flush();
+      blocks.push({ type: "h", text });
+      list = [];
+      continue;
+    }
+    if (list && text.length <= 140) {
+      list.push(text);
+      continue;
+    }
+    flush();
+    blocks.push({ type: "p", text });
+  }
+  flush();
+  return blocks;
+}
+
 export default function ProductView({ product, rate, recommendations }: { product: CatalogProduct; rate: number; recommendations: Alternative[] }) {
   const [imageIndex, setImageIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
@@ -87,7 +129,7 @@ export default function ProductView({ product, rate, recommendations }: { produc
         ))}
         <p>{availability}</p>
         <p>국내 재고 미확인</p>
-        <section className="facts" aria-label="국내 라이선스 대응 상품">
+        <section className="license-note" aria-label="국내 라이선스 대응 상품">
           <p>USA ORIGINAL</p>
           <p>이 상품은 미국 본사 오리지널입니다. 공급 방식은 미확정이며, 제조국은 상품별로 확인되지 않았습니다.</p>
           <p>승인된 국내 라이선스 대응 상품이 없습니다.</p>
@@ -113,7 +155,13 @@ export default function ProductView({ product, rate, recommendations }: { produc
         <p className="small"><a href={product.sourceUrl}>상품 출처: TOP GUN USA</a></p>
       </div>
       {product.descriptionHtml ? (
-        <div className="description" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
+        <div className="description">
+          {descriptionBlocks(product.descriptionHtml).map((block, index) => {
+            if (block.type === "h") return <h2 key={index}>{block.text}</h2>;
+            if (block.type === "list") return <ul key={index}>{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
+            return <p key={index}>{block.text}</p>;
+          })}
+        </div>
       ) : (
         <p className="description">미국 본사 상세설명이 확인되지 않았습니다.</p>
       )}
